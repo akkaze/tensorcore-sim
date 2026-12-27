@@ -15,44 +15,13 @@ PE 的三个操作数——**激活（A）**、**权重（B）**、**累加器�
 
 ## 三个操作数，三种位宽
 
-```d2
-direction: down
+三个操作数各走一条自己的总线，宽度互不影响；乘法器与加法器的数据通路宽度就是
+元素位宽，累加器只在写回时按自己的类型量化。
 
-pe: PE 乘加单元 {
-  style.fill: transparent
-  style.stroke: "#2dd4bf"
-
-  mul: × {
-    style.fill: transparent
-    style.stroke: "#f59e0b"
-  }
-  acc: + (累加器) {
-    style.fill: transparent
-    style.stroke: "#38bdf8"
-  }
-  mul -> acc
-}
-
-a: "激活 A\n{act}" {
-  shape: cylinder
-  style.fill: transparent
-  style.stroke: "#94a3b8"
-}
-b: "权重 B\n{weight}" {
-  shape: cylinder
-  style.fill: transparent
-  style.stroke: "#94a3b8"
-}
-c: "输出 C\n{acc}" {
-  shape: hexagon
-  style.fill: transparent
-  style.stroke: "#38bdf8"
-}
-
-a -> pe.mul
-b -> pe.mul
-pe.acc -> c
-```
+<figure class="fig">
+  <img class="fig-light" src="../assets/pe-datapath.svg" alt="PE 乘加单元：激活 A 以 16 位总线进入乘法器，权重 B 以 4 位总线进入同一个乘法器，乘积以 32 位进入加法器，输出 C 为 fp32">
+  <img class="fig-dark" src="../assets/pe-datapath-dark.svg" alt="PE 乘加单元：激活 A 以 16 位总线进入乘法器，权重 B 以 4 位总线进入同一个乘法器，乘积以 32 位进入加法器，输出 C 为 fp32">
+</figure>
 
 `Datapath` 枚举为常见路径提供命名变体，`Custom(a, w, c)` 允许三者完全独立：
 
