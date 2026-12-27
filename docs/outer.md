@@ -21,6 +21,11 @@ $$
 
 每个 PE 只和自己那一个累加器打交道，操作数不沿 PE 链传递。
 
+<figure class="fig">
+  <img class="fig-light" src="../assets/outer-array.svg" alt="广播外积阵列：A 的一列沿行广播、B 的一行沿列广播，R×C 个累加器同拍各做一次 FMA">
+  <img class="fig-dark" src="../assets/outer-array-dark.svg" alt="广播外积阵列：A 的一列沿行广播、B 的一行沿列广播，R×C 个累加器同拍各做一次 FMA">
+</figure>
+
 | 参数 | 含义 |
 |------|------|
 | `rows = --height` | 输出 tile 行数；每个激活广播到 `cols` 个 PE |

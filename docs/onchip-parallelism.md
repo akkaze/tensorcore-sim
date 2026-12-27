@@ -257,6 +257,14 @@ dram -> free: "不必相等" {
 整份权重复制 $P$ 份，按 K 切不复制但要多付 partial 的写回与归约。共享带宽这一侧则解释了
 为什么 M 切在 $P=8$ 时会反过来变慢（第 6 节实测）。
 
+按 K 切省下的那份复制，正好换成归约：$P$ 份 partial 要在某个地方合拢，片上装不下
+就退回 DRAM。
+
+<figure class="fig">
+  <img class="fig-light" src="../assets/cluster-split.svg" alt="集群切分：4 个 cluster 各算一段 K，两两合并成 C；切 M/N 只复制操作数，切 K 才需要归约">
+  <img class="fig-dark" src="../assets/cluster-split-dark.svg" alt="集群切分：4 个 cluster 各算一段 K，两两合并成 C；切 M/N 只复制操作数，切 K 才需要归约">
+</figure>
+
 聚合流量与墙钟：
 
 $$

@@ -25,6 +25,14 @@ DRAM 读一次），周期公式与对应骨架相同。
 | `os` | $M\times N$ | $K$ | $\lceil M/H\rceil\lceil N/W\rceil$ |
 | `is` | $K\times M$ | $N$ | $\lceil K/H\rceil\lceil M/W\rceil$ |
 
+一个 PE 只有两个寄存器加一个乘加；阵列里行与列各延迟一拍注入，所以 $i+j$ 相同的
+PE 同拍工作，波前斜着扫过整个阵列：
+
+<figure class="fig">
+  <img class="fig-light" src="../assets/systolic-pe.svg" alt="脉动阵列：一个 PE 的乘加与两个寄存器，以及 4×4 阵列的波前（格内数字是每个 PE 第一个有效乘加的拍号）">
+  <img class="fig-dark" src="../assets/systolic-pe-dark.svg" alt="脉动阵列：一个 PE 的乘加与两个寄存器，以及 4×4 阵列的波前（格内数字是每个 PE 第一个有效乘加的拍号）">
+</figure>
+
 ## 组织方式：每拍做什么、做多少拍
 
 一拍就是 demand 矩阵的一行：$H$ 个激活从行端口进入、$W$ 个权重从列端口进入、

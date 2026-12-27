@@ -24,6 +24,22 @@ $$
 | `reuse` | A 行复用因子，等于输出缓冲槽位数 |
 | `pipe_regs` | 弹性流水线输入级数，构成每个 tile 的填充代价 |
 
+一个 PE 就是一拍的完整数据通路：$V$ 路乘法之后是加法树，结果进 FP32 累加器，
+没到最后一个 inner tile 就经输出缓冲回灌，到了才舍入写出。
+
+<figure class="fig">
+  <img class="fig-light" src="../assets/mx-pe.svg" alt="MX PE 数据通路：乘法器 → 对齐移位 → 加法树 → FP32 累加器（operand_d 回灌）→ 归一化与舍入">
+  <img class="fig-dark" src="../assets/mx-pe-dark.svg" alt="MX PE 数据通路：乘法器 → 对齐移位 → 加法树 → FP32 累加器（operand_d 回灌）→ 归一化与舍入">
+</figure>
+
+$N_{PE}$ 个这样的 PE 并排，共用一份 A、各吃一列 B，一拍的 $V\cdot N_{PE}\cdot p$
+次 MAC 就同时退休：
+
+<figure class="fig">
+  <img class="fig-light" src="../assets/mx-array.svg" alt="MX 阵列层：NPE 个 PE 共用一条操作数总线，每拍各出一个 dot_out">
+  <img class="fig-dark" src="../assets/mx-array-dark.svg" alt="MX 阵列层：NPE 个 PE 共用一条操作数总线，每拍各出一个 dot_out">
+</figure>
+
 元素格式与 block 大小不在这里：它们是 datapath 与 memory 的参数
 （`--mx-format` / `--block-size` / `--no-quantize`），三族共用。MX 核只是按
 `MemoryConfig::widths()` 给出的线宽决定一拍搬几个元素——这正是「格式与架构正交」：
