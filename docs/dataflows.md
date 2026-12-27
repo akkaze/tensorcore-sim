@@ -61,8 +61,11 @@ os: "os：3×3 输出块 → 4 个 2×2 fold，补零到 4×4" {
 }
 ```
 
-补零的格子只占拍数、不产生 MAC，映射效率因此按 fold 取平均（公式见
-[脉动阵列](systolic.md)）。
+- 4 个 fold 按 `f{行}{列}` 编号，与阵列的 `(r, c)` 不是一回事：`f01` 是「第 0 行
+  fold、第 1 列 fold」；
+- 2×2 阵列一次只装 4 个输出，所以 3×3 的算子要补到 4×4；
+- 最右一列、最下一行是补零格，占拍数、不产生 MAC；
+- 补零比例 `M'N'/(MN) = 16/9`，fold 越多尾块浪费越明显，这就是映射效率的来源。
 
 ### skew：对角波前
 
@@ -97,6 +100,10 @@ pe: "4×4 阵列：格内是 PE 的首拍号 t = r + c" {
   a33: "6"
 }
 ```
+
+- 同一条反对角线 `r + c` 恒定，所以这些格同拍工作；
+- 左上角 `t = 0` 先启动，右下角 `t = 6` 最后启动，两端相差 `H + W - 2`；
+- 格内数字只是首拍号，同一格在后面还会继续收数据，直到这个 fold 排空。
 
 ### demand：一拍一行
 
@@ -154,9 +161,15 @@ dm: "os demand：行 = 周期，列 = A 2 | B 2 | C 2，-1 = bubble" {
 }
 ```
 
-矩阵 5 行、末行下标 4，所以 `compute_cycles = rows - 1 = 4`，与 SCALE-Sim 报告同
-口径。`-1` 的格子不发访存；每行未命中的 cache line 才合成一次 DRAM 请求，真正的
-时序由 Ramulator 逐拍给出。
+- 5 行就是 `R_{\text{os}} = K + H + W - 2 = 5`，末行下标 4 即 `compute_cycles`；
+- 前 2 列是 ifmap 端口（对应阵列的行 `m`），中间 2 列是 filter 端口（列 `n`），
+  后 2 列是 ofmap 端口；
+- `-1` 是 bubble：该拍该端口不需要数据，也就不发访存；
+- 每个操作数从 `t = 行号 + 列号` 开始，斜着往下走，所以三张矩阵都是对角带状；
+- 三张矩阵行数相同，把各 fold 拼起来就是 `T_{\text{compute}} = \sum_f R_f - 1`。
+
+与 SCALE-Sim 报告同口径：`-1` 的格子不计访存，每行未命中的 cache line 才合成一次
+DRAM 请求，真正的时序由 Ramulator 逐拍给出。
 
 七个数据流由「骨架 + 驻留」两部分组合而成：
 
@@ -195,6 +208,16 @@ ws: "WS 阵列 3×3：每格驻留 w[k,n]" {
 }
 ```
 
+- 行方向是 `K`、列方向是 `N`，格子 `(k, n)` 驻留 `w[k, n]`；
+- `M` 逐拍流过，同一份权重在 `m` 内循环里复用，权重因此只按 fold 读一次；
+- 部分和沿列向下流，一个 fold 结束时从列端口写出 `W` 个结果。
+
+$$
+F=\left\lceil\frac{K}{H}\right\rceil\left\lceil\frac{N}{W}\right\rceil,
+\qquad
+R_{\text{ws}}=M+2H+W-2
+$$
+
 权重 tile 在 `m` 内循环中保持驻留，激活流式读取。适合 `M` 较大的 prefill。
 
 ## OS：输出驻留
@@ -218,6 +241,16 @@ os: "OS 阵列 3×3：每格驻留 acc[m,n]" {
 }
 ```
 
+- 行方向是 `M`、列方向是 `N`，格子 `(m, n)` 驻留 `acc[m, n]`；
+- `K` 逐拍流过，每个 PE 在自己那一格上原地累加，部分和不出阵列；
+- 一个 fold 结束时才把整块 `acc` 写出，所以中间没有 partial-sum 往返。
+
+$$
+F=\left\lceil\frac{M}{H}\right\rceil\left\lceil\frac{N}{W}\right\rceil,
+\qquad
+R_{\text{os}}=K+H+W-2
+$$
+
 部分和在阵列中跨 K 分块累加，A/B 均流式读取。
 
 ## IS：输入驻留
@@ -240,6 +273,16 @@ is: "IS 阵列 3×3：每格驻留 a[k,m]" {
 }
 ```
 
+- 行方向是 `K`、列方向是 `M`，格子 `(k, m)` 驻留 `a[k, m]`；
+- `N` 逐拍流过，激活在 `n` 内循环中复用，权重沿行自右向左流；
+- 每个 PE 固定一份激活，权重的读次数按 `N` 摊薄。
+
+$$
+F=\left\lceil\frac{K}{H}\right\rceil\left\lceil\frac{M}{W}\right\rceil,
+\qquad
+R_{\text{is}}=N+2H+W-2
+$$
+
 激活 tile 在 `n` 内循环中复用，权重流式读取。
 
 ## AS-OS：面向 LLM decode 的混合架构
@@ -261,6 +304,16 @@ asos: "AS-OS 阵列 3×3：每格驻留 a[k,m] + acc" {
   p22: "a[2,2]·acc"
 }
 ```
+
+- 骨架同 `is`：行是 `K`、列是 `M`，格子 `(k, m)` 同时驻留 `a[k, m]` 和它的累加器；
+- 激活整个 `n` 循环不动，权重逐拍流过，每个 `(k, n)` 只读一次；
+- `acc` 跨 `k0` 存活，输出在 K 累完之后才写一次。
+
+$$
+F=\left\lceil\frac{K}{H}\right\rceil\left\lceil\frac{M}{W}\right\rceil,
+\qquad
+R_{\text{as-os}}=N+2H+W-2
+$$
 
 调度顺序为 `(k, n, m)`：
 
@@ -312,6 +365,14 @@ lanes: "MAC 通道 1×B_M：每 lane 驻留一个 acc" {
 }
 ```
 
+- 一条 lane 就是一个 MAC 通道，每拍只做一次乘加；
+- `x_tile[kk]` 是标量，`w[j][kk]` 每 lane 各一份，`acc[j]` 在本 lane 内累加；
+- lane 之间没有数据交换，`B_M` 条通道完全并行。
+
+$$
+\text{acc}[j]\mathrel{+}=w[j][kk]\cdot x[kk],\qquad j=0,\ldots,B_M-1
+$$
+
 口径展开到端口后，广播总线是一个 `1 → B_M` 的组播：一行是总线端口，一行是
 MAC 通道，一行是累加器，三者按列对齐。
 
@@ -334,6 +395,16 @@ fan: "广播 3×B_M：总线端口 / MAC lane / acc，按列对齐" {
 }
 ```
 
+- 三行按列对齐：第 j 列是「总线端口 → MAC lane → 累加器」这一条通道；
+- 总线上只有 1 份数据，扇出到 `B_M` 个端口，写带宽不随 `B_M` 增长；
+- 累加器那一行是跨 `kk` 的循环依赖，其余两行每拍换新值。
+
+$$
+b_j[kk]=x[kk]\qquad(j=0,\ldots,B_M-1),
+\qquad
+\text{acc}[j]\mathrel{+}=w[j][kk]\cdot b_j[kk]
+$$
+
 ## WS-OS：权重驻留 + 输出驻留
 
 权重在 `m` 循环开始时取一次并固定在每个 PE 内，激活沿行广播，累加器原地累加。
@@ -354,6 +425,16 @@ wsos: "WS-OS 阵列 3×3：每格驻留 w[k,n] + acc" {
   p22: "w[2,2]·acc"
 }
 ```
+
+- 行方向是 `K`、列方向是 `N`，格子 `(k, n)` 同时驻留 `w[k, n]` 与累加器；
+- 权重在 `m` 循环开始时取一次，`m` 内循环中不动，激活逐拍流入；
+- 两个驻留叠加后，`w` 与 `acc` 都不再占用 fold 之间的重读。
+
+$$
+F=\left\lceil\frac{K}{H}\right\rceil\left\lceil\frac{N}{W}\right\rceil,
+\qquad
+R_{\text{ws-os}}=M+2H+W-2
+$$
 
 调度顺序为 `(n, k, m)`：权重 tile 在 `m` 循环开始时取一次，`m` 内循环中固定在 PE。
 适合连续批处理（continuous batching）等 `M > 1` 的场景。
