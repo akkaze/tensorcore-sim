@@ -75,6 +75,13 @@ $$
 DDR4 的预取长度 $S_{pf}=8$、通道位宽 $W_{ch}=64$ bit，所以一个事务正好 64 B——和
 缓存行对齐，一个事务不会跨通道，这让「行」和「通道」的关系非常干净。
 
+把 $a$ 的位摊开就是这样：通道位夹在高位与 $K$ 字节窗口之间，进通道时把它们挖掉。
+
+<figure class="fig">
+  <img class="fig-light" src="../assets/addr-slice.svg" alt="地址低位的切分：高 7 bit 是通道内的行/列，中间 3 bit 由 ch = floor(a/K) mod N 选出通道，低 6 bit 是 K 字节窗口；通道内地址 a′ 把中间 3 bit 挖掉，高位移下来 3 位">
+  <img class="fig-dark" src="../assets/addr-slice-dark.svg" alt="地址低位的切分：高 7 bit 是通道内的行/列，中间 3 bit 由 ch = floor(a/K) mod N 选出通道，低 6 bit 是 K 字节窗口；通道内地址 a′ 把中间 3 bit 挖掉，高位移下来 3 位">
+</figure>
+
 把这条映射摊开来看：连续的 $K$ 字节整段留在同一个通道里，下一段 $K$ 字节换到下一个通道，
 走满 $N_{ch}$ 段后回到第一个通道。所以每个通道拿到的是「每 $K N_{ch}$ 字节出现一段 $K$ 字节」
 的规则图案，$K$ 既是块长也是轮转周期。

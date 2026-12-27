@@ -117,6 +117,11 @@ conflicted_rows += (row_cycles > 1)
 同一拍里落在**同一个 16 B 字**上的多个元素只算一次访问（阵列广播），因此
 冲突判据是「不同 bank 字的个数」，不是元素个数。
 
+<figure class="fig">
+  <img class="fig-light" src="../assets/sram-banks.svg" alt="一拍里 8 个元素落到 5 个 16 B 字上，字映射到 4 个 bank：bank 0 摊到字 0 与字 4 两个字，所以 row_cycles = 2，多出的一拍记冲突">
+  <img class="fig-dark" src="../assets/sram-banks-dark.svg" alt="一拍里 8 个元素落到 5 个 16 B 字上，字映射到 4 个 bank：bank 0 摊到字 0 与字 4 两个字，所以 row_cycles = 2，多出的一拍记冲突">
+</figure>
+
 ### 布局与转换
 
 布局与阵列的地址生成器一一对应，不再使用统一布局抽象。令 `r = id / cols`、

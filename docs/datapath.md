@@ -81,6 +81,14 @@ pe.acc -> c
 | `fp6-e3m2` / `fp6-e2m3` | 6 bit | 8 bit（不整除字节通道，按 1 字节占位） | 1 B |
 | `fp4-e2m1` | 4 bit | 4 bit（两元素挤一字节） | 1 B |
 
+左边是每个格式的位域，右边是一个 block 在线上占的字节；两栏并排看就能看出「数据位宽」
+与「线上占用」不是一回事：
+
+<figure class="fig">
+  <img class="fig-light" src="../assets/elem-format.svg" alt="MX 元素格式的位域：fp8 是 1+5+2 或 1+4+3，fp6 是 1+3+2 或 1+2+3，fp4 是 1+2+1，int8 无指数；右侧 32 个元素加 1 B E8M0 缩放，fp6 也按 1 B 占位所以和 fp8 一样大">
+  <img class="fig-dark" src="../assets/elem-format-dark.svg" alt="MX 元素格式的位域：fp8 是 1+5+2 或 1+4+3，fp6 是 1+3+2 或 1+2+3，fp4 是 1+2+1，int8 无指数；右侧 32 个元素加 1 B E8M0 缩放，fp6 也按 1 B 占位所以和 fp8 一样大">
+</figure>
+
 因此格式与架构**正交**：`--impl systolic --datapath fp4-e2m1`、`--impl outer
 --mx-format fp4`、`--impl mxcore --mx-format fp8alt` 都是合法组合。三族的 cache
 line 占用、DRAM 流量、split-K partial 与结果写回都从 `MemoryConfig::widths()` 取
