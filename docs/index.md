@@ -63,7 +63,9 @@ acc.array -> host: Stats
   每种数据流的阵列映射见[数据流与架构模板](dataflows.md)；位宽与精度契约见
   [数据通路与混合精度](datapath.md)。
 - **带宽**：片上 bank / 集群 / 布局见[片上并行与张量布局](onchip-parallelism.md)，
-  片外通道 / 交错粒度见[多通道并行与张量布局](memory-parallelism.md)。
+  片外通道 / 交错粒度见[多通道并行与张量布局](memory-parallelism.md)。这一章以
+  **脉动阵列为参照实现**——`--dataflow` / `--clusters` / `--split` 只属于它，
+  MX 与广播外积的对应关系写在各页页首的「适用范围」里。
 - **使用**：命令与旋钮见[命令行](cli.md)，程序接口见 [Rust API](api.md)。
 - **曲线**：实测性能图见[结果](results.md)，源码结构与周期记账见[设计](design.md)。
 

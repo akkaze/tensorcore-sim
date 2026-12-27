@@ -3,6 +3,12 @@
 > 本页只讲**片上**：SRAM bank、集群切分与片上布局；片外的通道与交错见
 > [多通道并行与张量布局](memory-parallelism.md)。
 
+> **适用范围**：这一页以**脉动实现**为参照。bank 打分只实例化在
+> `sim/systolic/engine.rs` 里（MX 走 TCDM 的流带宽，广播外积直接对 DRAM 记账）；
+> `--clusters` / `--split` / `--reduction` 也只在 `--impl systolic` 下存在，MX 与
+> 广播外积按单核建模。布局的三个算子沿用脉动的 ifmap / filter / ofmap，换成 MX
+> 就是 A / B / C，换成广播外积就是 a / b / C——行、列、归约维的对应关系不变。
+
 [多通道与张量布局](memory-parallelism.md) 讨论的是片外：控制器数量、交错粒度、张量在 DRAM
 里的落位。这一页把同样的思路推到片上——**SRAM 也是逻辑多通道（$N_b$ 个 bank），计算也可以
 多集群并行，张量布局是脉动实现的一部分**——这三个旋钮各有各的代价：bank 越多聚合带宽越高，
