@@ -15,43 +15,34 @@ host: 主机 / 框架 {
   style.fill: transparent
   style.stroke: "#2dd4bf"
 
-  wl: 工作负载 {
-    shape: page
-    style.fill: "#1e293b"
-    style.stroke: "#38bdf8"
-    style.font-color: "#e2e8f0"
-    gemm: GEMM (M,N,K)
-    conv: Conv2D → im2col
-  }
+  wl: 工作负载：GEMM / Conv2D → im2col
 }
 
 acc: tensorcore-sim {
   style.fill: transparent
   style.stroke: "#fbbf24"
+  direction: right
 
-  tiler: Family 调度 {
-    style.fill: "#1f2a44"
-    style.stroke: "#2dd4bf"
-    style.font-color: "#fbbf24"
-    blk: demand / tile / outer issue
-  }
-
+  tiler: Family 调度
   array: systolic / MX / outer {
     shape: hexagon
     style.fill: transparent
     style.stroke: "#2dd4bf"
   }
-
   sram: 片上缓冲 (LRU) {
     shape: cylinder
     style.fill: transparent
     style.stroke: "#94a3b8"
   }
+
+  tiler -> array: 每拍 demand
+  tiler -> sram: 命中 / 缺失
 }
 
 dram: Ramulator 2.1 {
   style.fill: transparent
   style.stroke: "#f472b6"
+  direction: right
 
   fe: External 前端
   ctrl: GenericDDR 控制器
@@ -60,8 +51,6 @@ dram: Ramulator 2.1 {
 }
 
 host.wl -> acc.tiler: 形状参数
-acc.tiler -> acc.array: 每拍 demand
-acc.tiler -> acc.sram: 命中 / 缺失
 acc.sram -> dram.fe: 未命中请求
 dram.dev -> acc.sram: 完成回填
 acc.array -> host: Stats
