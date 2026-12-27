@@ -12,17 +12,151 @@
 内置七种数据流。每种架构都是**参数化模板**：阵列尺寸、SRAM、元素位宽、带宽、
 数据流都可以单独覆盖。
 
-下面的阵列图都用 D2 grid 画成矩阵：`grid-rows` / `grid-columns` 就是阵列的
-`m` / `n` 方向，每个格子是一个 PE，格子里第二行标出该单元驻留的数据。青色圆柱
-表示驻留在 PE 或阵列中、跨循环复用的 tile，白底节点表示每拍从 SRAM/DRAM 读入的
-流式数据，箭头表示数据的注入与阵列内部的流动。
+后面的阵列图都是矩阵：一个格子一个 PE，行 / 列就是阵列的 `m` / `n`，格内文字是
+该单元驻留的数据。
 
-## 时序模型：demand 矩阵
+## 时序模型：fold、skew 与 demand
 
-仿真不是逐 PE 建模，而是按 SCALE-Sim 的方式为每种数据流生成三张 **demand 矩阵**
-（ifmap / filter / ofmap）：行是周期，列是阵列的行 / 列端口，`-1` 表示该拍这个
-端口不需要数据（bubble）。算子先按阵列尺寸折叠成 fold，再对流水线做 skew，因此
-**矩阵行数就是计算周期数**，而实际在跑的是 Ramulator 提供的 DRAM 时序。
+仿真不逐 PE 建模，而是按 SCALE-Sim 的方式为每种数据流生成三张 **demand 矩阵**
+（ifmap / filter / ofmap）。看懂后面七个模板只需要三个概念：**fold**（按阵列切
+块）、**skew**（对角波前）、**demand**（一拍一行）。这一节一次讲完，后面各节只标
+驻留差异。
+
+### fold：把算子切成阵列大小的块
+
+阵列只有 $H\times W$，整个算子装不下，先按阵列尺寸把「铺在阵列上的两维」切成
+fold，尾块补零：
+
+$$
+F=\left\lceil\frac{M}{H}\right\rceil\left\lceil\frac{N}{W}\right\rceil,
+\qquad
+M'=H\left\lceil\frac{M}{H}\right\rceil,\qquad
+N'=W\left\lceil\frac{N}{W}\right\rceil
+$$
+
+`os` 铺在阵列上的是 $M\times N$，上式就是它的 fold 数；`ws` 铺 $K\times N$、
+`is` 铺 $K\times M$，把 $(M,N)$ 换成对应的两维即可。下图是 `os` 骨架：$3\times3$
+的输出块按 $2\times2$ 阵列切成 4 个 fold，行、列各补到 4。
+
+```d2
+os: "os：3×3 输出块 → 4 个 2×2 fold，补零到 4×4" {
+  grid-rows: 4
+  grid-columns: 4
+  c00: "C[0,0]\nf00"
+  c01: "C[0,1]\nf00"
+  c02: "C[0,2]\nf01"
+  c03: "补零\nf01"
+  c10: "C[1,0]\nf00"
+  c11: "C[1,1]\nf00"
+  c12: "C[1,2]\nf01"
+  c13: "补零\nf01"
+  c20: "C[2,0]\nf10"
+  c21: "C[2,1]\nf10"
+  c22: "C[2,2]\nf11"
+  c23: "补零\nf11"
+  c30: "补零\nf10"
+  c31: "补零\nf10"
+  c32: "补零\nf11"
+  c33: "补零\nf11"
+}
+```
+
+补零的格子只占拍数、不产生 MAC，映射效率因此按 fold 取平均（公式见
+[脉动阵列](systolic.md)）。
+
+### skew：对角波前
+
+行端口与列端口各延迟一拍注入，$i+j$ 相同的 PE 同拍工作，所以 $(r,c)$ 单元的输入
+时刻是
+
+$$
+t_{\text{in}}(r,c)=r+c
+$$
+
+下图把 $4\times4$ 阵列每格的首拍号写出来，同一条反对角线是一拍：
+
+```d2
+pe: "4×4 阵列：格内是 PE 的首拍号 t = r + c" {
+  grid-rows: 4
+  grid-columns: 4
+  a00: "0"
+  a01: "1"
+  a02: "2"
+  a03: "3"
+  a10: "1"
+  a11: "2"
+  a12: "3"
+  a13: "4"
+  a20: "2"
+  a21: "3"
+  a22: "4"
+  a23: "5"
+  a30: "3"
+  a31: "4"
+  a32: "5"
+  a33: "6"
+}
+```
+
+### demand：一拍一行
+
+三张矩阵的行是周期 $t$、列是阵列的行 / 列端口，`-1` 表示该拍这个端口不需要数据
+（bubble）。一个 fold 的拍数就是矩阵行数：
+
+$$
+R_{\text{os}}=K+H+W-2,\qquad
+R_{\text{ws}}=M+2H+W-2,\qquad
+R_{\text{is}}=N+2H+W-2
+$$
+
+$$
+T_{\text{compute}}=\sum_{f=1}^{F}R_f-1
+$$
+
+$H+W-2$ 是波前的注水与排空；`ws` / `is` 先把驻留的那个操作数装满阵列再流入另一
+维，比 `os` 多付一份 $H$。以 `os`、$H=W=2$、$K=3$ 为例，行是周期、列是 A / B / C
+各 2 个端口：
+
+```d2
+dm: "os demand：行 = 周期，列 = A 2 | B 2 | C 2，-1 = bubble" {
+  grid-rows: 5
+  grid-columns: 6
+  r0c0: "A[0,0]"
+  r0c1: "-1"
+  r0c2: "B[0,0]"
+  r0c3: "-1"
+  r0c4: "-1"
+  r0c5: "-1"
+  r1c0: "A[1,0]"
+  r1c1: "A[0,1]"
+  r1c2: "B[1,0]"
+  r1c3: "B[0,1]"
+  r1c4: "-1"
+  r1c5: "-1"
+  r2c0: "A[2,0]"
+  r2c1: "A[1,1]"
+  r2c2: "B[2,0]"
+  r2c3: "B[1,1]"
+  r2c4: "C[0,0]"
+  r2c5: "-1"
+  r3c0: "-1"
+  r3c1: "A[2,1]"
+  r3c2: "-1"
+  r3c3: "B[2,1]"
+  r3c4: "C[1,0]"
+  r3c5: "C[0,1]"
+  r4c0: "-1"
+  r4c1: "-1"
+  r4c2: "-1"
+  r4c3: "-1"
+  r4c4: "-1"
+  r4c5: "C[1,1]"
+}
+```
+
+矩阵 5 行、末行下标 4，所以 `compute_cycles = rows - 1 = 4`，与 SCALE-Sim 报告同
+口径。`-1` 的格子不发访存；每行未命中的 cache line 才合成一次 DRAM 请求，真正的
+时序由 Ramulator 逐拍给出。
 
 七个数据流由「骨架 + 驻留」两部分组合而成：
 
@@ -43,177 +177,89 @@
 ## WS：权重驻留
 
 每个 PE 在 `m` 内循环中固定一份权重，激活沿行向右流动，部分和沿列向下累积。
+阵列行方向沿 `K`、列方向沿 `N`：
 
 ```d2
-direction: down
-a: "激活 A[m,k]" {
-  shape: cylinder
-  style.fill: transparent
-  style.stroke: "#2dd4bf"
-}
-
-arr: "WS 阵列 3×3\nw 驻留" {
+ws: "WS 阵列 3×3：每格驻留 w[k,n]" {
   grid-rows: 3
   grid-columns: 3
-  grid-gap: 6
-  style.fill: transparent
-  style.stroke: "#2dd4bf"
-
-  p00: "PE(0,0)\nw[0,0]"
-  p01: "PE(0,1)\nw[0,1]"
-  p02: "PE(0,2)\nw[0,2]"
-  p10: "PE(1,0)\nw[1,0]"
-  p11: "PE(1,1)\nw[1,1]"
-  p12: "PE(1,2)\nw[1,2]"
-  p20: "PE(2,0)\nw[2,0]"
-  p21: "PE(2,1)\nw[2,1]"
-  p22: "PE(2,2)\nw[2,2]"
+  p00: "w[0,0]"
+  p01: "w[0,1]"
+  p02: "w[0,2]"
+  p10: "w[1,0]"
+  p11: "w[1,1]"
+  p12: "w[1,2]"
+  p20: "w[2,0]"
+  p21: "w[2,1]"
+  p22: "w[2,2]"
 }
-
-c: "输出 C[m,n]" {
-  shape: hexagon
-  style.fill: transparent
-  style.stroke: "#38bdf8"
-}
-
-a -> arr.p00: 行注入
-a -> arr.p10
-a -> arr.p20
-
-arr.p00 -> arr.p01
-arr.p01 -> arr.p02
-arr.p00 -> arr.p10
-arr.p10 -> arr.p20
-
-arr.p22 -> c
 ```
 
 权重 tile 在 `m` 内循环中保持驻留，激活流式读取。适合 `M` 较大的 prefill。
 
 ## OS：输出驻留
 
-每个 PE 的累加器在 `k` 循环中原地累加，激活沿行、权重沿列广播进来。
+每个 PE 的累加器在 `k` 循环中原地累加，激活沿行、权重沿列广播进来。阵列行方向
+沿 `M`、列方向沿 `N`：
 
 ```d2
-direction: down
-a: "激活 A[m,k]"
-b: "权重 B[k,n]"
-
-arr: "OS 阵列 3×3\nacc 驻留" {
+os: "OS 阵列 3×3：每格驻留 acc[m,n]" {
   grid-rows: 3
   grid-columns: 3
-  grid-gap: 6
-  style.fill: transparent
-  style.stroke: "#f59e0b"
-
-  p00: "PE(0,0)\nacc[0,0]"
-  p01: "PE(0,1)\nacc[0,1]"
-  p02: "PE(0,2)\nacc[0,2]"
-  p10: "PE(1,0)\nacc[1,0]"
-  p11: "PE(1,1)\nacc[1,1]"
-  p12: "PE(1,2)\nacc[1,2]"
-  p20: "PE(2,0)\nacc[2,0]"
-  p21: "PE(2,1)\nacc[2,1]"
-  p22: "PE(2,2)\nacc[2,2]"
+  p00: "acc[0,0]"
+  p01: "acc[0,1]"
+  p02: "acc[0,2]"
+  p10: "acc[1,0]"
+  p11: "acc[1,1]"
+  p12: "acc[1,2]"
+  p20: "acc[2,0]"
+  p21: "acc[2,1]"
+  p22: "acc[2,2]"
 }
-
-c: "输出 C[m,n]" {
-  shape: hexagon
-  style.fill: transparent
-  style.stroke: "#f59e0b"
-}
-
-b -> arr.p00: 列广播\n每列同理
-a -> arr.p00: 行广播\n每行同理
-
-arr -> c: 累加结束写回
 ```
 
 部分和在阵列中跨 K 分块累加，A/B 均流式读取。
 
 ## IS：输入驻留
 
-每个 PE 固定一份激活，权重自右向左流过阵列。
+每个 PE 固定一份激活，权重自右向左流过阵列。阵列行方向沿 `K`、列方向沿 `M`：
 
 ```d2
-direction: down
-b: "权重 B[k,n] 流式"
-
-arr: "IS 阵列 3×3\na 驻留" {
+is: "IS 阵列 3×3：每格驻留 a[k,m]" {
   grid-rows: 3
   grid-columns: 3
-  grid-gap: 6
-  style.fill: transparent
-  style.stroke: "#2dd4bf"
-
-  p00: "PE(0,0)\na[0,0]"
-  p01: "PE(0,1)\na[0,1]"
-  p02: "PE(0,2)\na[0,2]"
-  p10: "PE(1,0)\na[1,0]"
-  p11: "PE(1,1)\na[1,1]"
-  p12: "PE(1,2)\na[1,2]"
-  p20: "PE(2,0)\na[2,0]"
-  p21: "PE(2,1)\na[2,1]"
-  p22: "PE(2,2)\na[2,2]"
+  p00: "a[0,0]"
+  p01: "a[0,1]"
+  p02: "a[0,2]"
+  p10: "a[1,0]"
+  p11: "a[1,1]"
+  p12: "a[1,2]"
+  p20: "a[2,0]"
+  p21: "a[2,1]"
+  p22: "a[2,2]"
 }
-
-c: "输出 C[m,n]" {
-  shape: hexagon
-  style.fill: transparent
-  style.stroke: "#38bdf8"
-}
-
-b -> arr.p02: 自右注入
-arr.p02 -> arr.p01
-arr.p01 -> arr.p00
-
-arr.p00 -> c
 ```
 
 激活 tile 在 `n` 内循环中复用，权重流式读取。
 
 ## AS-OS：面向 LLM decode 的混合架构
 
+沿用 `is` 骨架：行沿 `K`、列沿 `M`，每格驻留一份激活，并就地累加自己的部分和：
+
 ```d2
-direction: down
-x: "激活 A[m,k]\n在阵列中固定" {
-  shape: cylinder
-  style.fill: transparent
-  style.stroke: "#2dd4bf"
-}
-
-w: "权重 B[k,n]\n流式，占主导带宽" {
-  style.fill: transparent
-  style.stroke: "#38bdf8"
-}
-
-arr: "AS-OS 阵列 3×3\nx 固定 + acc 原地累加" {
+asos: "AS-OS 阵列 3×3：每格驻留 a[k,m] + acc" {
   grid-rows: 3
   grid-columns: 3
-  grid-gap: 6
-  style.fill: transparent
-  style.stroke: "#2dd4bf"
-
-  p00: "PE(0,0)\nacc[0,0]"
-  p01: "PE(0,1)\nacc[0,1]"
-  p02: "PE(0,2)\nacc[0,2]"
-  p10: "PE(1,0)\nacc[1,0]"
-  p11: "PE(1,1)\nacc[1,1]"
-  p12: "PE(1,2)\nacc[1,2]"
-  p20: "PE(2,0)\nacc[2,0]"
-  p21: "PE(2,1)\nacc[2,1]"
-  p22: "PE(2,2)\nacc[2,2]"
+  p00: "a[0,0]·acc"
+  p01: "a[0,1]·acc"
+  p02: "a[0,2]·acc"
+  p10: "a[1,0]·acc"
+  p11: "a[1,1]·acc"
+  p12: "a[1,2]·acc"
+  p20: "a[2,0]·acc"
+  p21: "a[2,1]·acc"
+  p22: "a[2,2]·acc"
 }
-
-c: "输出 C[m,n]" {
-  shape: hexagon
-  style.fill: transparent
-  style.stroke: "#38bdf8"
-}
-
-x -> arr.p00: 广播到全部 PE
-w -> arr.p02: 每 (k,n) 只读一次
-arr -> c: 原地累加后写回
 ```
 
 调度顺序为 `(k, n, m)`：
@@ -256,200 +302,61 @@ filter 逐拍流过，因此 `B_K` 就是阵列高度，不需要按 SRAM 预算
 条乘加通道，信号流是「1 → `B_M`」的扇出，硬件上是一条广播总线或组播 NoC。
 
 ```d2
-direction: down
-x: "x_tile[kk] 标量" {
-  shape: cylinder
-  style.fill: transparent
-  style.stroke: "#2dd4bf"
-}
-
-lanes: "MAC 通道矩阵 1×B_M\nacc 每 lane 驻留" {
+lanes: "MAC 通道 1×B_M：每 lane 驻留一个 acc" {
   grid-rows: 1
   grid-columns: 4
-  grid-gap: 6
-  style.fill: transparent
-  style.stroke: "#2dd4bf"
-
-  l0: "lane 0\nacc[0] += w[0][kk] · x"
-  l1: "lane 1\nacc[1] += w[1][kk] · x"
+  l0: "lane 0\nacc[0] += w[0][kk]·x"
+  l1: "lane 1\nacc[1] += w[1][kk]·x"
   l2: "…\n…"
-  l3: "lane B_M-1\nacc[B_M-1] += w[B_M-1][kk] · x"
+  l3: "lane B_M-1\nacc[B_M-1] += w[B_M-1][kk]·x"
 }
-
-w: "w_tile[j][kk]"
-
-out: "y[m0 : m0+B_M]"
-
-x -> lanes.l0: 1 → B_M 扇出
-w -> lanes.l3: 每 lane 独立一份
-lanes -> out: K 循环结束后写回
 ```
 
 口径展开到端口后，广播总线是一个 `1 → B_M` 的组播：一行是总线端口，一行是
 MAC 通道，一行是累加器，三者按列对齐。
 
 ```d2
-direction: down
-src: "x_tile[kk]"
-
-fan: "" {
+fan: "广播 3×B_M：总线端口 / MAC lane / acc，按列对齐" {
   grid-rows: 3
   grid-columns: 4
-  grid-gap: 6
-  style.fill: transparent
-  style.stroke: "#2dd4bf"
-
   b0: "总线端口 p0"
   b1: "总线端口 p1"
   b2: "…"
   b3: "总线端口 p{B_M-1}"
-
   l0: "MAC lane 0"
   l1: "MAC lane 1"
   l2: "…"
   l3: "MAC lane B_M-1"
-
   a0: "acc[0]"
   a1: "acc[1]"
   a2: "…"
   a3: "acc[B_M-1]"
 }
-
-src -> fan.b0: 扇出
-src -> fan.b1
-src -> fan.b2
-src -> fan.b3
-
-fan.b0 -> fan.l0
-fan.b1 -> fan.l1
-fan.b2 -> fan.l2
-fan.b3 -> fan.l3
-
-fan.l0 -> fan.a0: 原地累加
-fan.l1 -> fan.a1
-fan.l2 -> fan.a2
-fan.l3 -> fan.a3
 ```
 
 ## WS-OS：权重驻留 + 输出驻留
 
 权重在 `m` 循环开始时取一次并固定在每个 PE 内，激活沿行广播，累加器原地累加。
+阵列行方向沿 `K`、列方向沿 `N`：
 
 ```d2
-direction: down
-w: "权重 B[k,n]\n在 m 循环内固定" {
-  shape: cylinder
-  style.fill: transparent
-  style.stroke: "#2dd4bf"
-}
-
-a: "激活 A[m,k] 流式" {
-  style.fill: transparent
-  style.stroke: "#38bdf8"
-}
-
-arr: "WS-OS 阵列 3×3\nw 驻留 + acc 驻留" {
+wsos: "WS-OS 阵列 3×3：每格驻留 w[k,n] + acc" {
   grid-rows: 3
   grid-columns: 3
-  grid-gap: 6
-  style.fill: transparent
-  style.stroke: "#2dd4bf"
-
-  p00: "PE(0,0)\nw[0,0] · acc[0,0]"
-  p01: "PE(0,1)\nw[0,1] · acc[0,1]"
-  p02: "PE(0,2)\nw[0,2] · acc[0,2]"
-  p10: "PE(1,0)\nw[1,0] · acc[1,0]"
-  p11: "PE(1,1)\nw[1,1] · acc[1,1]"
-  p12: "PE(1,2)\nw[1,2] · acc[1,2]"
-  p20: "PE(2,0)\nw[2,0] · acc[2,0]"
-  p21: "PE(2,1)\nw[2,1] · acc[2,1]"
-  p22: "PE(2,2)\nw[2,2] · acc[2,2]"
+  p00: "w[0,0]·acc"
+  p01: "w[0,1]·acc"
+  p02: "w[0,2]·acc"
+  p10: "w[1,0]·acc"
+  p11: "w[1,1]·acc"
+  p12: "w[1,2]·acc"
+  p20: "w[2,0]·acc"
+  p21: "w[2,1]·acc"
+  p22: "w[2,2]·acc"
 }
-
-c: "输出 C[m,n]" {
-  shape: hexagon
-  style.fill: transparent
-  style.stroke: "#38bdf8"
-}
-
-w -> arr.p00: m 循环开始取一次
-a -> arr.p00: 行广播\n每行同理
-
-arr.p22 -> c
 ```
 
 调度顺序为 `(n, k, m)`：权重 tile 在 `m` 循环开始时取一次，`m` 内循环中固定在 PE。
 适合连续批处理（continuous batching）等 `M > 1` 的场景。
-
-## PE 阵列的 grid 表达
-
-阵列本身就是二维矩阵：行方向广播激活、列方向流动权重，`(r, c)` 单元的有效时刻
-是按 `r + c` 递增的对角波前，颜色越深表示 `t` 越大。
-
-```d2
-direction: down
-classes: {
-  t0: {
-    style: {
-      fill: "#f0fdfa"
-      stroke: "#99f6e4"
-      font-color: "#0f172a"
-    }
-  }
-  t1: {
-    style: {
-      fill: "#ccfbf1"
-      stroke: "#2dd4bf"
-      font-color: "#0f172a"
-    }
-  }
-  t2: {
-    style: {
-      fill: "#5eead4"
-      stroke: "#0d9488"
-      font-color: "#0f172a"
-    }
-  }
-  t3: {
-    style: {
-      fill: "#14b8a6"
-      stroke: "#0f766e"
-      font-color: "#f0fdfa"
-    }
-  }
-}
-
-pe: 4×4 阵列 · t = r + c {
-  grid-rows: 4
-  grid-columns: 4
-  grid-gap: 6
-  style.fill: transparent
-  style.stroke: "#2dd4bf"
-
-  a00: "PE(0,0)\nt=0" {class: t0}
-  a01: "PE(0,1)\nt=1" {class: t0}
-  a02: "PE(0,2)\nt=2" {class: t1}
-  a03: "PE(0,3)\nt=3" {class: t1}
-
-  a10: "PE(1,0)\nt=1" {class: t0}
-  a11: "PE(1,1)\nt=2" {class: t1}
-  a12: "PE(1,2)\nt=3" {class: t1}
-  a13: "PE(1,3)\nt=4" {class: t2}
-
-  a20: "PE(2,0)\nt=2" {class: t1}
-  a21: "PE(2,1)\nt=3" {class: t1}
-  a22: "PE(2,2)\nt=4" {class: t2}
-  a23: "PE(2,3)\nt=5" {class: t2}
-
-  a30: "PE(3,0)\nt=3" {class: t1}
-  a31: "PE(3,1)\nt=4" {class: t2}
-  a32: "PE(3,2)\nt=5" {class: t2}
-  a33: "PE(3,3)\nt=6" {class: t3}
-}
-```
-
-填充阶段逐行注入激活、逐列注入权重，`t = r + c` 的单元同时工作；稳态阶段
-每拍完成一整条对角线，因此一个 `h × w` tile 需要 `k + h + w - 2` 拍。
 
 ## 模板一览
 
