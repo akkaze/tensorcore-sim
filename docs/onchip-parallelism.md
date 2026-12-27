@@ -22,7 +22,12 @@
 | `--clusters` | `1` | 集群数 $P$：按切分轴把 GEMM 切成 $P$ 个子 GEMM，各自把读请求注入 DRAM |
 | `--split` | `n` | 切分轴 $M$ / $N$ / $K$：决定子 GEMM 形状与复制因子，K 切还要写 partial 再读回归约 |
 
-默认 `--sram-banks 0` 时 `Sram::access(id, bytes)` 只回答命中与否，命中不占周期；
+<figure class="fig">
+  <img class="fig-light" src="../assets/chip-floorplan.svg" alt="芯片版图：四个集群各带阵列与 SRAM bank 条，共享片上互连与 DDR 控制器，跨出焊盘才是 DRAM 通道">
+  <img class="fig-dark" src="../assets/chip-floorplan-dark.svg" alt="芯片版图：四个集群各带阵列与 SRAM bank 条，共享片上互连与 DDR 控制器，跨出焊盘才是 DRAM 通道">
+</figure>
+
+上面这些旋钮各管一层，改一个只动一条链路。默认 `--sram-banks 0` 时 `Sram::access(id, bytes)` 只回答命中与否，命中不占周期；
 打开 bank 后，每拍还要对同一行的访问地址打分，把最忙 bank 的
 `ceil(load / P_p)` 折算成额外周期，并统计冲突拍数与峰值负载。下面第 4 节的
 $B_{sram}$、$\gamma$ 因此可以直接扫参数验证。
