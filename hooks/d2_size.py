@@ -23,7 +23,12 @@ _VIEWBOX_WIDTH = re.compile(r'viewBox="[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]')
 
 def _cap(match: "re.Match[str]") -> str:
     tag = match.group(0)
-    if 'role="img"' not in tag or "max-width:" in tag:
+    if 'role="img"' not in tag:
+        return tag
+    # Centre the drawing in its box: the stylesheet caps the box at 80vh so a
+    # tall diagram has to shrink, and d2 anchors the result at the top-left.
+    tag = tag.replace('preserveAspectRatio="xMinYMin meet"', 'preserveAspectRatio="xMidYMid meet"')
+    if "max-width:" in tag:
         return tag
     box = _VIEWBOX_WIDTH.search(tag)
     if box is None:

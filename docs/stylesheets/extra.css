@@ -58,6 +58,12 @@
   margin: 0 auto;
   width: 100%;
   height: auto;
+  max-width: 100%;
+  /* A diagram may be drawn taller than a window (the overview is 721x876): cap
+   * the box so a page never needs two screens for one picture. The svg keeps
+   * its aspect ratio (`preserveAspectRatio` is mid/meet), so a capped box just
+   * centres a proportionally smaller drawing instead of stretching it. */
+  max-height: 75vh;
 }
 
 @media screen and (max-width: 44.9375em) {
