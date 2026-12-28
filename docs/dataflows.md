@@ -394,10 +394,10 @@ filter 逐拍流过，因此 `B_K` 就是阵列高度，不需要按 SRAM 预算
 lanes: "MAC 通道 1×B_M：每 lane 驻留一个 acc" {
   grid-rows: 1
   grid-columns: 4
-  l0: "lane 0\nacc[0] += w[0][kk]·x"
-  l1: "lane 1\nacc[1] += w[1][kk]·x"
+  l0: "lane 0\nacc[0]"
+  l1: "lane 1\nacc[1]"
   l2: "…\n…"
-  l3: "lane B_M-1\nacc[B_M-1] += w[B_M-1][kk]·x"
+  l3: "lane B_M-1\nacc[B_M-1]"
 }
 ```
 

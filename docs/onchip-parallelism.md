@@ -54,47 +54,21 @@ tensorcore gemm --m 128 --n 2048 --k 2048 --height 32 --width 32 \
 $N_b$ 个 bank 各取一个字并行喂阵列，算完再按多 bank 写回、并行写出到各通道——每一级都是
 一排可以同周期工作的单元，上下两级之间的粒度必须对得上。
 
-```d2
-direction: down
+<figure class="fig">
+  <img class="fig-light" src="../assets/onchip-path.svg" alt="片上片外一条数据通路：DRAM 通道 → 并行搬入 → SRAM bank 条 → 脉动阵列 → 多 bank 写回 → 并行写出，右侧注明集群数 P 只复制 SRAM 与阵列">
+  <img class="fig-dark" src="../assets/onchip-path-dark.svg" alt="片上片外一条数据通路：DRAM 通道 → 并行搬入 → SRAM bank 条 → 脉动阵列 → 多 bank 写回 → 并行写出，右侧注明集群数 P 只复制 SRAM 与阵列">
+</figure>
 
-dram: "片外 DRAM：N_ch 个控制器（--dram-channels）" {
-  grid-rows: 1
-  grid-columns: 4
-  c0: "ch 0"
-  c1: "ch 1"
-  c2: "…"
-  c3: "ch N_ch-1"
-}
-fetch: "并行搬入：事务 B_tx、交错粒度 K = B_tx·2^i（--dram-interleave-bits）"
-sram: "片上 SRAM：N_b 个 bank × W_b 字节（--sram-banks / --sram-bank-width / --sram-ports）" {
-  grid-rows: 1
-  grid-columns: 4
-  b0: "bank 0"
-  b1: "bank 1"
-  b2: "…"
-  b3: "bank N_b-1"
-}
-array: "脉动阵列 H × W"
-wb: "多 bank 写回"
-out: "并行写出：各回 N_ch 个通道"
-
-dram -> fetch: "N_ch 路独立调度"
-fetch -> sram: "按地址落 bank"
-sram -> array: "一拍取 H 行 + W 列"
-array -> wb
-wb -> out: "按 line 回写"
-p: "集群数 P（--clusters）：在每个集群内部再复制一套「SRAM + 阵列」，不是新的带宽层级" {
-  style.fill: transparent
-}
-p -> array: "复制 N_b bank + 阵列" {
-  style.stroke-dash: 3
-}
-```
-
-图里只有两处容器标了参数来源：控制器数量由 `--dram-channels` 决定，bank 数、字宽与端口数
-由 `--sram-banks` / `--sram-bank-width` / `--sram-ports` 决定。集群数 $P$ 不在这一条通路上
-新增带宽层级——它是在**每个集群内部再复制一套「SRAM + 阵列」**，各集群从同一条片外带宽取数，
-因此 $P$ 抬高的是计算上限而不是通道数（第 3 节、第 5 节）。
+- 六层从上到下是同一条通路上先后衔接的六级单元，箭头上的字是每一级交给下一级的东西：
+  N_ch 路调度、按地址落 bank、一拍取 H 行 + W 列、按 line 回写。
+- 片外一层画成四个通道格，片上 SRAM 一层画成一条 bank 条，两者都是「一排可以同周期工作
+  的单元」，差别只在数量由 `--dram-channels` 还是 `--sram-banks` 决定。
+- 右侧虚线框是集群数 $P$：它在每个集群内部再复制一套「SRAM + 阵列」，不在这条通路上
+  新增带宽层级，所以 $P$ 抬高的是计算上限而不是通道数（第 3 节、第 5 节）。
+- 图上标不出的量是两个粒度条件：$W_b$ 要整除事务 $B_{tx}$，$N_{ch}B_{ch}$ 不超过
+  $N_bW_bP_p$；满足这两条，上下两级才能一拍对齐，不满足就只能多拍。
+- 对回公式就是第 4 节的 $B_{sram}=N_bW_bP_p$ 与 $B_{agg}=N_{ch}B_{ch}$：前者是片上能接住的
+  上限，后者是片外能供给的上限。
 
 ## 2 布局与 τ：谁决定什么
 
@@ -223,50 +197,21 @@ tok -> skew: "组 g 相位 +g"
 三种切法的展开结构一样，差别只在每个集群持有的是哪一份子 GEMM，而它们脚下始终是**同一条**
 片外带宽；通道数 $N_{ch}$ 与集群数 $P$ 之间没有等式约束。
 
-```d2
-direction: down
+<figure class="fig">
+  <img class="fig-light" src="../assets/cluster-split-layout.svg" alt="集群切分布局：P 个集群共享同一条片外带宽，右侧三张卡分别是按 N、M、K 切的复制因子">
+  <img class="fig-dark" src="../assets/cluster-split-layout-dark.svg" alt="集群切分布局：P 个集群共享同一条片外带宽，右侧三张卡分别是按 N、M、K 切的复制因子">
+</figure>
 
-dram: "DRAM：N_ch 个通道，聚合带宽 B_agg = N_ch·B_ch（--dram-channels）" {
-  grid-rows: 1
-  grid-columns: 4
-  c0: "ch 0"
-  c1: "ch 1"
-  c2: "…"
-  c3: "ch N_ch-1"
-}
-clusters: "P 个集群（--clusters）" {
-  grid-rows: 1
-  grid-columns: 4
-  p0: "集群 0\n阵列 + N_b bank"
-  p1: "集群 1\n阵列 + N_b bank"
-  p2: "…"
-  p3: "集群 P-1\n阵列 + N_b bank"
-}
-n_split: "按 N 切（--split n）：权重分片 B[K, N/P]，激活 A 复制 P 份" {
-  style.fill: transparent
-}
-m_split: "按 M 切（--split m）：权重 B[K, N] 整份复制 P 份" {
-  style.fill: transparent
-}
-k_split: "按 K 切（--split k）：A、B 都按 K 切片，无复制，但要写 / 读 P 份 partial" {
-  style.fill: transparent
-}
-free: "N_ch 与 P 独立：16 通道可配 1 / 2 / 4 个集群" {
-  style.fill: transparent
-}
-
-dram -> clusters: "所有集群共享同一条片外带宽（瓶颈所在）"
-clusters -> n_split: "复制 A ×P"
-clusters -> m_split: "复制 B ×P"
-clusters -> k_split: "无复制，付归约"
-dram -> free: "不必相等" {
-  style.stroke-dash: 3
-}
-```
-
-图里指向三个切分轴的三条连线就是上表的复制因子：按 N 切只复制 $A$（$M\ll N$ 时几乎免费），按 M 切
-整份权重复制 $P$ 份，按 K 切不复制但要多付 partial 的写回与归约。共享带宽这一侧则解释了
-为什么 M 切在 $P=8$ 时会反过来变慢（第 6 节实测）。
+- 左边一列是数据通路：$N_{ch}$ 个通道聚合成 $B_{agg}$，再由 $P$ 个集群共享；箭头上的字是
+  「所有集群共享同一条片外带宽」，也就是瓶颈所在。
+- 右边三张卡是上表的复制因子，一张对一个切分轴：按 N 切只复制 $A$，按 M 切整份复制 $B$，
+  按 K 切不复制但要写 / 读 $P$ 份 partial。
+- 每张卡下面那行小字是这一种切法的后果：$M\ll N$ 时 N 切几乎免费；M 切让聚合读流量随 $P$
+  线性涨；K 切流量最低，但归约把省下的复制又花回去。
+- 底部虚线框说的是两件事互不约束：16 通道 DRAM 可以配 1 / 2 / 4 个集群，通道数改 Roofline
+  的斜率，集群数改计算上限。
+- 对回公式就是 $Q_{agg}=\sum_p (Q_A + Q_B^{(p)})$ 与 $T_{wall}=\max(T_{cmp}, Q_{agg}/B_{agg})$：
+  复制因子进 $Q_{agg}$，共享带宽进分母，M 切在 $P=8$ 时变慢正是这个分式的结果（第 6 节实测）。
 
 按 K 切省下的那份复制，正好换成归约：$P$ 份 partial 要在某个地方合拢，片上装不下
 就退回 DRAM。
@@ -439,35 +384,16 @@ $$
 即**同一拍的 $W/\tau$ 个列组恰好落在不同通道，无需 skew、无需 padding**。通道化布局在这里第二次
 起作用：$\tau b = W_b$ 同时保证了「每拍取满」和「波前不打架」。
 
-```d2
-direction: down
+<figure class="fig">
+  <img class="fig-light" src="../assets/wave-bank-map.svg" alt="对角波前落 bank：第 t 拍四列分别读 token t 到 t-3，各取 1 字落进四个不同 bank">
+  <img class="fig-dark" src="../assets/wave-bank-map-dark.svg" alt="对角波前落 bank：第 t 拍四列分别读 token t 到 t-3，各取 1 字落进四个不同 bank">
+</figure>
 
-wave: 第 t 拍的对角波前 {
-  grid-rows: 1
-  grid-columns: 4
-  style.fill: transparent
-  style.stroke: "#0d9488"
-  c0: "列 0\n读 token t"
-  c1: "列 1\n读 token t-1"
-  c2: "列 2\n读 token t-2"
-  c3: "列 3\n读 token t-3"
-}
-bank: 逻辑通道（每拍各取一行）{
-  grid-rows: 1
-  grid-columns: 4
-  style.fill: transparent
-  style.stroke: "#f472b6"
-  b0: "bank 0"
-  b1: "bank 1"
-  b2: "bank 2"
-  b3: "bank 3"
-}
-
-wave.c0 -> bank.b0: "1 字"
-wave.c1 -> bank.b1: "1 字"
-wave.c2 -> bank.b2: "1 字"
-wave.c3 -> bank.b3: "1 字"
-```
+- 上一行是同一拍的四个列组，$g$ 越大读的 token 越旧（$t-g$），这就是对角波前的错相；
+- 下一行是逻辑通道，四个列组各落一个 bank，每条箭头上的「1 字」就是 $W_b$ 个字节；
+- 图上标不出的是这件事成立的条件：$\tau b=W_b$ 时列组正好占满一个字，$\gcd(s_\ell/W_b,N_b)=1$
+  时四个列组必然落在四个不同通道；
+- 不成立时两列会撞进同一通道，$\gamma=N_b/\gcd(m,N_b)>1$，冲突拍数按最忙的 bank 计。
 
 **当对齐不成立时**。若 $\tau b$ 不是 $W_b$ 的整数倍（或 $\gcd(s_{\ell}/W_b,N_b)>1$，例如通道数
 取了非 2 的幂的因子），同一拍的列组会撞进同一通道，$\gamma>1$。两种修法：

@@ -8,38 +8,16 @@
 **family（大实现）**，内层是这个 family 自己的**variant（小实现）**。把两层
 分开，`as` / `ws` / `os` 才不会被拉平成和另一个引擎并列的名字。
 
-```d2
-direction: down
+<figure class="fig">
+  <img class="fig-light" src="../assets/family-layers.svg" alt="三个 family 的卡片：脉动阵列、MX tensor core、广播外积，每张卡左边是阵列参数，右边是 variant 的取值">
+  <img class="fig-dark" src="../assets/family-layers-dark.svg" alt="三个 family 的卡片：脉动阵列、MX tensor core、广播外积，每张卡左边是阵列参数，右边是 variant 的取值">
+</figure>
 
-impl: "一个实现 = family（外层）+ variant（内层）" {
-  style.fill: transparent
-  style.stroke: "#94a3b8"
-
-  systolic: "Systolic · 脉动阵列" {
-    style.fill: transparent
-    style.stroke: "#2dd4bf"
-    array: "--height × --width、--clusters、--split"
-    variant: "variant：--dataflow = ws / os / is / ws-os / ws-is / as-os / rs"
-    array -> variant
-  }
-
-  mxcore: "MxCore · 微缩放 tensor core" {
-    style.fill: transparent
-    style.stroke: "#f472b6"
-    array: "--vector-size × --npe、--reuse、--pipe-regs、--tcdm-bits"
-    variant: "variant：v×npe 与 reuse 的任意组合"
-    array -> variant
-  }
-
-  outer: "OuterProduct · 广播外积" {
-    style.fill: transparent
-    style.stroke: "#f59e0b"
-    array: "--height × --width、--pipe-regs、--datapath"
-    variant: "variant：任意非零 rows × cols，pipe = 0 即同拍结果"
-    array -> variant
-  }
-}
-```
+- 每张卡是一族：左边是 family 的名字与它自己的阵列参数，右边是这个 family 内部的 variant 取值。
+- 三族的强调色与后三页一致：脉动青色、MX 粉色、广播外积琥珀色，同一颜色在别处出现即指同一族。
+- 一张卡里只有一组参数名，说明「换 family 才能换这些旋钮」，variant 只在族内换调度与流水。
+- 图上标不出的是参数归属：`--height` / `--width` 由脉动与外积共用，`--pipe-regs` 由 MX 与外积
+  共用，`--vector-size` 只属于 MX；用错 family 会直接报错，而不是被悄悄忽略。
 
 `--dataflow` / `--clusters` 只对 `systolic` 生效，`--vector-size` 等只对
 `mxcore` 生效；`--height` / `--width` 由 systolic 与 outer 共用，`--pipe-regs`

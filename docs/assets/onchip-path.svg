@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="720" height="716" viewBox="0 0 720 716">
+<defs>
+</defs>
+<rect x="0" y="0" width="720" height="716" fill="#ffffff" />
+<text x="22" y="27.95" font-size="17" text-anchor="start" fill="#1f2937" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="bold">一条数据通路上的六级并行单元</text>
+<text x="22" y="52.375" font-size="12.5" text-anchor="start" fill="#6b7280" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">片外 N_ch 个控制器并行搬入，片上 N_b 个 bank 各取一个字喂阵列；算完按多 bank 写回、再并行写出到各通道</text>
+<rect x="60" y="75" width="460" height="88" fill="none" stroke="#b6c2d1" stroke-width="1.4" rx="10" stroke-dasharray="6 4" />
+<text x="70" y="85.025" font-size="11.5" text-anchor="start" fill="#6b7280" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">片外</text>
+<rect x="72.0" y="105" width="103.0" height="40" fill="#f1f5f9" stroke="#b6c2d1" stroke-width="1.2" rx="7" />
+<text x="123.5" y="123.275" font-size="11.5" text-anchor="middle" fill="#1f2937" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="bold">ch 0</text>
+<rect x="183.0" y="105" width="103.0" height="40" fill="#f1f5f9" stroke="#b6c2d1" stroke-width="1.2" rx="7" />
+<text x="234.5" y="123.275" font-size="11.5" text-anchor="middle" fill="#1f2937" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="bold">ch 1</text>
+<rect x="294.0" y="105" width="103.0" height="40" fill="#f1f5f9" stroke="#b6c2d1" stroke-width="1.2" rx="7" />
+<text x="345.5" y="123.275" font-size="11.5" text-anchor="middle" fill="#1f2937" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="bold">…</text>
+<rect x="405.0" y="105" width="103.0" height="40" fill="#f1f5f9" stroke="#b6c2d1" stroke-width="1.2" rx="7" />
+<text x="456.5" y="123.275" font-size="11.5" text-anchor="middle" fill="#1f2937" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="bold">ch N_ch-1</text>
+<path d="M 290.0,163 L 290.0,199" fill="none" stroke="#0f766e" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M 290.0,199 L 285.95,190.0 L 294.05,190.0 Z" fill="#0f766e" stroke="none" />
+<text x="299.0" y="178.03" font-size="11" text-anchor="start" fill="#6b7280" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">N_ch 路独立调度</text>
+<rect x="60" y="199" width="460" height="50" fill="#ede9fe" stroke="#b6c2d1" stroke-width="1.2" rx="7" />
+<text x="290.0" y="215.875" font-size="12.5" text-anchor="middle" fill="#1f2937" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="bold">并行搬入</text>
+<text x="290.0" y="231.675" font-size="10.5" text-anchor="middle" fill="#6b7280" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">事务 B_tx、交错粒度 K = B_tx·2^i（--dram-interleave-bits）</text>
+<path d="M 290.0,249 L 290.0,285" fill="none" stroke="#0f766e" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M 290.0,285 L 285.95,276.0 L 294.05,276.0 Z" fill="#0f766e" stroke="none" />
+<text x="299.0" y="264.03000000000003" font-size="11" text-anchor="start" fill="#6b7280" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">按地址落 bank</text>
+<rect x="60" y="285" width="460" height="86" fill="#ede9fe" stroke="#b6c2d1" stroke-width="1.2" rx="7" />
+<text x="290.0" y="326.125" font-size="12.5" text-anchor="middle" fill="#1f2937" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="bold">片上 SRAM：N_b 个 bank × W_b 字节</text>
+<rect x="72.0" y="313" width="52.75" height="17" fill="#ede9fe" stroke="#b6c2d1" stroke-width="0.9" rx="2" />
+<rect x="126.75" y="313" width="52.75" height="17" fill="#ede9fe" stroke="#b6c2d1" stroke-width="0.9" rx="2" />
+<rect x="181.5" y="313" width="52.75" height="17" fill="#ede9fe" stroke="#b6c2d1" stroke-width="0.9" rx="2" />
+<rect x="236.25" y="313" width="52.75" height="17" fill="#ede9fe" stroke="#b6c2d1" stroke-width="0.9" rx="2" />
+<rect x="291.0" y="313" width="52.75" height="17" fill="#ede9fe" stroke="#b6c2d1" stroke-width="0.9" rx="2" />
+<rect x="345.75" y="313" width="52.75" height="17" fill="#ede9fe" stroke="#b6c2d1" stroke-width="0.9" rx="2" />
+<rect x="400.5" y="313" width="52.75" height="17" fill="#ede9fe" stroke="#b6c2d1" stroke-width="0.9" rx="2" />
+<rect x="455.25" y="313" width="52.75" height="17" fill="#ede9fe" stroke="#b6c2d1" stroke-width="0.9" rx="2" />
+<text x="72" y="339.325" font-size="9.5" text-anchor="start" fill="#6b7280" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">bank 0</text>
+<text x="508" y="339.325" font-size="9.5" text-anchor="end" fill="#6b7280" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">bank N_b-1</text>
+<text x="72" y="355.325" font-size="9.5" text-anchor="start" fill="#6b7280" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">--sram-banks / --sram-bank-width / --sram-ports</text>
+<path d="M 290.0,371 L 290.0,407" fill="none" stroke="#0f766e" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M 290.0,407 L 285.95,398.0 L 294.05,398.0 Z" fill="#0f766e" stroke="none" />
+<text x="299.0" y="386.03000000000003" font-size="11" text-anchor="start" fill="#6b7280" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">一拍取 H 行 + W 列</text>
+<rect x="60" y="407" width="460" height="46" fill="#dbeafe" stroke="#b6c2d1" stroke-width="1.2" rx="7" />
+<text x="290.0" y="428.125" font-size="12.5" text-anchor="middle" fill="#1f2937" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="bold">脉动阵列 H × W</text>
+<path d="M 290.0,453 L 290.0,485" fill="none" stroke="#0f766e" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M 290.0,485 L 285.95,476.0 L 294.05,476.0 Z" fill="#0f766e" stroke="none" />
+<rect x="60" y="485" width="460" height="46" fill="#ede9fe" stroke="#b6c2d1" stroke-width="1.2" rx="7" />
+<text x="290.0" y="506.2" font-size="12" text-anchor="middle" fill="#1f2937" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="bold">多 bank 写回</text>
+<path d="M 290.0,531 L 290.0,563" fill="none" stroke="#0f766e" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M 290.0,563 L 285.95,554.0 L 294.05,554.0 Z" fill="#0f766e" stroke="none" />
+<text x="299.0" y="544.03" font-size="11" text-anchor="start" fill="#6b7280" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">按 line 回写</text>
+<rect x="60" y="563" width="460" height="46" fill="#f1f5f9" stroke="#b6c2d1" stroke-width="1.2" rx="7" />
+<text x="290.0" y="584.2" font-size="12" text-anchor="middle" fill="#1f2937" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="bold">并行写出：各回 N_ch 个通道</text>
+<rect x="545" y="289" width="155" height="164" fill="none" stroke="#b6c2d1" stroke-width="1.4" rx="10" stroke-dasharray="5 4" />
+<text x="555" y="300.675" font-size="10.5" text-anchor="start" fill="#1f2937" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="bold">集群数 P</text>
+<text x="555" y="320.325" font-size="9.5" text-anchor="start" fill="#6b7280" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">--clusters 在每个集群</text>
+<text x="555" y="335.325" font-size="9.5" text-anchor="start" fill="#6b7280" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">内部再复制一套</text>
+<text x="555" y="350.325" font-size="9.5" text-anchor="start" fill="#6b7280" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">「SRAM + 阵列」；</text>
+<text x="555" y="365.325" font-size="9.5" text-anchor="start" fill="#6b7280" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">P 不新增带宽层级</text>
+<path d="M 543,430 L 522,430" fill="none" stroke="#0f766e" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 4" />
+<path d="M 522,430 L 531.0,425.95 L 531.0,434.05 Z" fill="#0f766e" stroke="none" />
+<text x="541" y="418.325" font-size="9.5" text-anchor="end" fill="#6b7280" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">复制</text>
+<text x="60" y="632.675" font-size="10.5" text-anchor="start" fill="#6b7280" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">上下两级之间只有粒度对齐的问题：W_b 要整除 B_tx，</text>
+<text x="60" y="648.675" font-size="10.5" text-anchor="start" fill="#6b7280" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">N_ch·B_ch 不超过 N_b·W_b·P_p——通道数、bank 数、集群数三者不必相等。</text>
+</svg>

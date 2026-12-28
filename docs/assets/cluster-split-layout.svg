@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="720" height="486" viewBox="0 0 720 486">
+<defs>
+</defs>
+<rect x="0" y="0" width="720" height="486" fill="#ffffff" />
+<text x="22" y="27.95" font-size="17" text-anchor="start" fill="#1f2937" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="bold">集群切分：一块片外带宽，三种复制因子</text>
+<text x="22" y="52.375" font-size="12.5" text-anchor="start" fill="#6b7280" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">每个集群是「阵列 + N_b bank」；切 M / N 只复制操作数，切 K 才需要 partial 归约</text>
+<rect x="40" y="75" width="320" height="72" fill="#f1f5f9" stroke="#b6c2d1" stroke-width="1.2" rx="7" />
+<text x="200.0" y="87.375" font-size="12.5" text-anchor="middle" fill="#1f2937" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="bold">DRAM：N_ch 个通道</text>
+<rect x="52.0" y="106" width="35.25" height="14" fill="#ede9fe" stroke="#b6c2d1" stroke-width="0.9" rx="2" />
+<rect x="89.25" y="106" width="35.25" height="14" fill="#ede9fe" stroke="#b6c2d1" stroke-width="0.9" rx="2" />
+<rect x="126.5" y="106" width="35.25" height="14" fill="#ede9fe" stroke="#b6c2d1" stroke-width="0.9" rx="2" />
+<rect x="163.75" y="106" width="35.25" height="14" fill="#ede9fe" stroke="#b6c2d1" stroke-width="0.9" rx="2" />
+<rect x="201.0" y="106" width="35.25" height="14" fill="#ede9fe" stroke="#b6c2d1" stroke-width="0.9" rx="2" />
+<rect x="238.25" y="106" width="35.25" height="14" fill="#ede9fe" stroke="#b6c2d1" stroke-width="0.9" rx="2" />
+<rect x="275.5" y="106" width="35.25" height="14" fill="#ede9fe" stroke="#b6c2d1" stroke-width="0.9" rx="2" />
+<rect x="312.75" y="106" width="35.25" height="14" fill="#ede9fe" stroke="#b6c2d1" stroke-width="0.9" rx="2" />
+<text x="52" y="127.325" font-size="9.5" text-anchor="start" fill="#6b7280" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">聚合带宽 B_agg = N_ch·B_ch（--dram-channels）</text>
+<path d="M 200.0,147 L 200.0,191" fill="none" stroke="#0f766e" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M 200.0,191 L 195.95,182.0 L 204.05,182.0 Z" fill="#0f766e" stroke="none" />
+<text x="209.0" y="156.5" font-size="10" text-anchor="start" fill="#6b7280" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">所有集群共享同一条</text>
+<text x="209.0" y="170.5" font-size="10" text-anchor="start" fill="#6b7280" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">片外带宽（瓶颈所在）</text>
+<rect x="40" y="193" width="154" height="52" fill="#dbeafe" stroke="#b6c2d1" stroke-width="1.2" rx="7" />
+<text x="117.0" y="211.525" font-size="11.5" text-anchor="middle" fill="#1f2937" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="bold">集群 0</text>
+<text x="117.0" y="226.325" font-size="9.5" text-anchor="middle" fill="#6b7280" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">阵列 + N_b bank</text>
+<rect x="206" y="193" width="154" height="52" fill="#dbeafe" stroke="#b6c2d1" stroke-width="1.2" rx="7" />
+<text x="283.0" y="211.525" font-size="11.5" text-anchor="middle" fill="#1f2937" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="bold">集群 1</text>
+<text x="283.0" y="226.325" font-size="9.5" text-anchor="middle" fill="#6b7280" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">阵列 + N_b bank</text>
+<rect x="40" y="257" width="154" height="52" fill="#dbeafe" stroke="#b6c2d1" stroke-width="1.2" rx="7" />
+<text x="117.0" y="275.525" font-size="11.5" text-anchor="middle" fill="#1f2937" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="bold">集群 2</text>
+<text x="117.0" y="290.325" font-size="9.5" text-anchor="middle" fill="#6b7280" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">阵列 + N_b bank</text>
+<rect x="206" y="257" width="154" height="52" fill="#dbeafe" stroke="#b6c2d1" stroke-width="1.2" rx="7" />
+<text x="283.0" y="275.525" font-size="11.5" text-anchor="middle" fill="#1f2937" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="bold">集群 P-1</text>
+<text x="283.0" y="290.325" font-size="9.5" text-anchor="middle" fill="#6b7280" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">阵列 + N_b bank</text>
+<text x="200.0" y="328.675" font-size="10.5" text-anchor="middle" fill="#6b7280" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">P 个集群（--clusters），各算一个子 GEMM</text>
+<text x="390" y="81.025" font-size="11.5" text-anchor="start" fill="#1f2937" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="bold">三种切分轴（--split n / m / k）</text>
+<rect x="390" y="99" width="310" height="64" fill="#ede9fe" stroke="#b6c2d1" stroke-width="1.2" rx="7" />
+<text x="545.0" y="123.525" font-size="11.5" text-anchor="middle" fill="#1f2937" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="bold">按 N 切：权重分片，激活复制</text>
+<text x="545.0" y="138.325" font-size="9.5" text-anchor="middle" fill="#6b7280" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">B[K, N/P] 每个集群一片；A 复制 ×P</text>
+<text x="392" y="172.325" font-size="9.5" text-anchor="start" fill="#6b7280" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">M≪N 时几乎免费，decode 的默认选择</text>
+<rect x="390" y="199" width="310" height="64" fill="#ede9fe" stroke="#b6c2d1" stroke-width="1.2" rx="7" />
+<text x="545.0" y="223.525" font-size="11.5" text-anchor="middle" fill="#1f2937" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="bold">按 M 切：权重整份复制</text>
+<text x="545.0" y="238.325" font-size="9.5" text-anchor="middle" fill="#6b7280" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">B[K, N] 每个集群都要一份</text>
+<text x="392" y="272.325" font-size="9.5" text-anchor="start" fill="#6b7280" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">聚合读流量随 P 线性涨，带宽先被打满</text>
+<rect x="390" y="299" width="310" height="64" fill="#ede9fe" stroke="#b6c2d1" stroke-width="1.2" rx="7" />
+<text x="545.0" y="323.525" font-size="11.5" text-anchor="middle" fill="#1f2937" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="bold">按 K 切：不复制，付归约</text>
+<text x="545.0" y="338.325" font-size="9.5" text-anchor="middle" fill="#6b7280" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">A、B 都按 K 切片；每集群写 M×N 的 partial</text>
+<text x="392" y="372.325" font-size="9.5" text-anchor="start" fill="#6b7280" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">流量最低，但要多付 P 份 partial 的写回与读回</text>
+<rect x="40" y="395" width="660" height="56" fill="none" stroke="#b6c2d1" stroke-width="1.4" rx="10" stroke-dasharray="5 4" />
+<text x="52" y="407.675" font-size="10.5" text-anchor="start" fill="#1f2937" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">N_ch 与 P 独立：16 通道 DRAM 可配 1 / 2 / 4 个集群</text>
+<text x="52" y="426.5" font-size="10" text-anchor="start" fill="#6b7280" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">通道数改 Roofline 的斜率，集群数改计算上限，代码里没有 P = N_ch 这类约束</text>
+</svg>

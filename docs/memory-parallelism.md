@@ -89,7 +89,7 @@ DDR4 的预取长度 $S_{pf}=8$、通道位宽 $W_{ch}=64$ bit，所以一个事
 ```d2
 direction: down
 
-grid: "连续地址按 K 切片（K = B_tx·2^i），块与通道按顺序轮转对应" {
+grid: "连续地址按 K 切片，块与通道按顺序轮转对应" {
   grid-rows: 2
   grid-columns: 5
   b0: "[0, K)"
@@ -103,20 +103,16 @@ grid: "连续地址按 K 切片（K = B_tx·2^i），块与通道按顺序轮转
   c3: "ch 3"
   c4: "回到 ch 0"
 }
-note: "ch = ⌊a/K⌋ mod N_ch：每过 K 字节换下一个通道（--dram-interleave-bits）" {
-  style.fill: transparent
-}
-small: "K 小（i=0，K = B_tx）：同通道连续块短，很快轮转到下一个通道" {
-  style.fill: transparent
-}
-big: "K 大（i↑，K = B_tx·2^i）：同通道连续块变长，同通道步长 K·N_ch" {
+note: "ch = ⌊a/K⌋ mod N_ch（--dram-interleave-bits）" {
   style.fill: transparent
 }
 
 grid -> note
-note -> small: "K 减小"
-note -> big: "K 增大"
 ```
+
+$K$ 小（$i=0$，$K=B_{tx}$）时同通道的连续块短，很快轮转到下一个通道，一拍更容易摊到多个
+通道上；$K$ 大（$i$ 增大，$K=B_{tx}2^{i}$）时同通道的连续块变长、同通道步长 $KN_{ch}$ 随之
+变大，一旦超过一个 DRAM row 就退化成第 6 节那组实测。
 
 也就是说 $K$ 决定的是「一段连续访问能在同一通道里待多长」：$K$ 小则轮转快，一拍更容易摊到
 多个通道上；$K=B_{tx}2^{i}$ 变大时同一通道的连续块变长、同通道步长 $KN_{ch}$ 也随之变大，

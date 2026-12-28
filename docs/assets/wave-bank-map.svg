@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="720" height="352" viewBox="0 0 720 352">
+<defs>
+</defs>
+<rect x="0" y="0" width="720" height="352" fill="#ffffff" />
+<text x="22" y="27.95" font-size="17" text-anchor="start" fill="#1f2937" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="bold">对角波前落 bank：一拍四列，四个通道</text>
+<text x="22" y="52.375" font-size="12.5" text-anchor="start" fill="#6b7280" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">列 g 读 token t−g；错相之后同一拍的四个字落在四个不同 bank，各取一行</text>
+<rect x="40" y="75" width="652" height="78" fill="none" stroke="#b6c2d1" stroke-width="1.4" rx="10" stroke-dasharray="5 4" />
+<text x="50" y="85.025" font-size="11.5" text-anchor="start" fill="#6b7280" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">第 t 拍的对角波前（--layout skewed）</text>
+<rect x="52" y="105" width="148" height="36" fill="#dbeafe" stroke="#b6c2d1" stroke-width="1.2" rx="7" />
+<text x="126.0" y="115.525" font-size="11.5" text-anchor="middle" fill="#1f2937" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="bold">列 0</text>
+<text x="126.0" y="130.325" font-size="9.5" text-anchor="middle" fill="#6b7280" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">读 token t</text>
+<rect x="212" y="105" width="148" height="36" fill="#dbeafe" stroke="#b6c2d1" stroke-width="1.2" rx="7" />
+<text x="286.0" y="115.525" font-size="11.5" text-anchor="middle" fill="#1f2937" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="bold">列 1</text>
+<text x="286.0" y="130.325" font-size="9.5" text-anchor="middle" fill="#6b7280" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">读 token t-1</text>
+<rect x="372" y="105" width="148" height="36" fill="#dbeafe" stroke="#b6c2d1" stroke-width="1.2" rx="7" />
+<text x="446.0" y="115.525" font-size="11.5" text-anchor="middle" fill="#1f2937" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="bold">列 2</text>
+<text x="446.0" y="130.325" font-size="9.5" text-anchor="middle" fill="#6b7280" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">读 token t-2</text>
+<rect x="532" y="105" width="148" height="36" fill="#dbeafe" stroke="#b6c2d1" stroke-width="1.2" rx="7" />
+<text x="606.0" y="115.525" font-size="11.5" text-anchor="middle" fill="#1f2937" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="bold">列 3</text>
+<text x="606.0" y="130.325" font-size="9.5" text-anchor="middle" fill="#6b7280" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">读 token t-3</text>
+<path d="M 126.0,153 L 126.0,191" fill="none" stroke="#0f766e" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M 126.0,191 L 121.95,182.0 L 130.05,182.0 Z" fill="#0f766e" stroke="none" />
+<text x="132.0" y="164.325" font-size="9.5" text-anchor="start" fill="#6b7280" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">1 字</text>
+<path d="M 286.0,153 L 286.0,191" fill="none" stroke="#0f766e" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M 286.0,191 L 281.95,182.0 L 290.05,182.0 Z" fill="#0f766e" stroke="none" />
+<text x="292.0" y="164.325" font-size="9.5" text-anchor="start" fill="#6b7280" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">1 字</text>
+<path d="M 446.0,153 L 446.0,191" fill="none" stroke="#0f766e" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M 446.0,191 L 441.95,182.0 L 450.05,182.0 Z" fill="#0f766e" stroke="none" />
+<text x="452.0" y="164.325" font-size="9.5" text-anchor="start" fill="#6b7280" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">1 字</text>
+<path d="M 606.0,153 L 606.0,191" fill="none" stroke="#0f766e" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M 606.0,191 L 601.95,182.0 L 610.05,182.0 Z" fill="#0f766e" stroke="none" />
+<text x="612.0" y="164.325" font-size="9.5" text-anchor="start" fill="#6b7280" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">1 字</text>
+<rect x="40" y="193" width="652" height="78" fill="none" stroke="#b6c2d1" stroke-width="1.4" rx="10" stroke-dasharray="5 4" />
+<text x="50" y="203.025" font-size="11.5" text-anchor="start" fill="#6b7280" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">逻辑通道：N_b 个 bank，每拍各取一行</text>
+<rect x="52" y="223" width="148" height="36" fill="#ede9fe" stroke="#b6c2d1" stroke-width="1.2" rx="7" />
+<text x="126.0" y="239.275" font-size="11.5" text-anchor="middle" fill="#1f2937" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="bold">bank 0</text>
+<rect x="212" y="223" width="148" height="36" fill="#ede9fe" stroke="#b6c2d1" stroke-width="1.2" rx="7" />
+<text x="286.0" y="239.275" font-size="11.5" text-anchor="middle" fill="#1f2937" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="bold">bank 1</text>
+<rect x="372" y="223" width="148" height="36" fill="#ede9fe" stroke="#b6c2d1" stroke-width="1.2" rx="7" />
+<text x="446.0" y="239.275" font-size="11.5" text-anchor="middle" fill="#1f2937" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="bold">bank 2</text>
+<rect x="532" y="223" width="148" height="36" fill="#ede9fe" stroke="#b6c2d1" stroke-width="1.2" rx="7" />
+<text x="606.0" y="239.275" font-size="11.5" text-anchor="middle" fill="#1f2937" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="bold">bank 3</text>
+<text x="40" y="288.675" font-size="10.5" text-anchor="start" fill="#6b7280" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">一条列组占一个字，所以 τ·b = W_b 时同一拍的列组正好铺满四个 bank；</text>
+<text x="40" y="304.675" font-size="10.5" text-anchor="start" fill="#6b7280" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">τ·b 不是 W_b 的整数倍时两列会撞进同一通道，γ &gt; 1，冲突系数按 gcd 计算。</text>
+</svg>
