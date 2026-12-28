@@ -220,6 +220,18 @@ $$
 
 权重 tile 在 `m` 内循环中保持驻留，激活流式读取。适合 `M` 较大的 prefill。
 
+```c
+for (k0 = 0; k0 < K; k0 += H)               // fold 的行
+  for (n0 = 0; n0 < N; n0 += W) {           // fold 的列
+    load w_tile[H][W];                      // 驻留：整个 m 循环内不动
+    for (m = 0; m < M; ++m) {               // 激活逐拍流过
+        load a_col[H] from DRAM;           // 每拍 H 个激活
+        psum[W] += w_tile[k][n] * a_col[k]; // 部分和沿列向下累积
+    }
+    store C[m][n0 : n0+W];
+  }
+```
+
 ## OS：输出驻留
 
 每个 PE 的累加器在 `k` 循环中原地累加，激活沿行、权重沿列广播进来。阵列行方向
@@ -253,6 +265,18 @@ $$
 
 部分和在阵列中跨 K 分块累加，A/B 均流式读取。
 
+```c
+for (m0 = 0; m0 < M; m0 += H)               // fold 的行
+  for (n0 = 0; n0 < N; n0 += W) {           // fold 的列
+    float acc[H][W] = {0};                  // 驻留：跨 k 循环的累加器
+    for (k = 0; k < K; ++k) {               // 两个操作数都流过
+        load a_col[H], b_row[W];
+        acc[i][j] += a_col[i] * b_row[j];   // 原地累加，不出阵列
+    }
+    store C[m0 : m0+H][n0 : n0+W];
+  }
+```
+
 ## IS：输入驻留
 
 每个 PE 固定一份激活，权重自右向左流过阵列。阵列行方向沿 `K`、列方向沿 `M`：
@@ -284,6 +308,18 @@ R_{\text{is}}=N+2H+W-2
 $$
 
 激活 tile 在 `n` 内循环中复用，权重流式读取。
+
+```c
+for (k0 = 0; k0 < K; k0 += H)               // fold 的行
+  for (m0 = 0; m0 < M; m0 += W) {           // fold 的列
+    load a_tile[H][W];                      // 驻留：整个 n 循环内不动
+    for (n = 0; n < N; ++n) {               // 权重逐拍流过
+        load b_col[H];
+        psum[m] += a_tile[k][m] * b_col[k]; // 沿行向右传
+    }
+    store C[m0 : m0+W][n];
+  }
+```
 
 ## AS-OS：面向 LLM decode 的混合架构
 
@@ -438,6 +474,21 @@ $$
 
 调度顺序为 `(n, k, m)`：权重 tile 在 `m` 循环开始时取一次，`m` 内循环中固定在 PE。
 适合连续批处理（continuous batching）等 `M > 1` 的场景。
+
+```c
+for (n0 = 0; n0 < N; n0 += W)               // 调度顺序 (n, k, m)
+  for (k0 = 0; k0 < K; k0 += H) {
+    load w_tile[H][W];                      // 驻留：m 循环内固定
+    for (m = 0; m < M; ++m) {
+        broadcast a_col[H];                 // 激活沿行广播
+        acc[n] += w_tile[k][n] * a_col[k];  // 累加器驻留，原地更新
+    }
+  }
+store C;                                    // 循环外只写回一次
+```
+
+四段骨架的差别只在「谁驻留、谁在哪个循环里流过」，嵌套顺序随调度顺序走；
+AS-OS 一节的分块循环是同一套写法的展开版，另外带了 `k0` 分块。
 
 ## 模板一览
 
