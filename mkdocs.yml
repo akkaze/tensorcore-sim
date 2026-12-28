@@ -10,20 +10,25 @@ theme:
   language: zh
   palette:
     - scheme: default
-      primary: teal
-      accent: amber
+      primary: blue
+      accent: blue
       toggle:
         icon: material/weather-night
         name: 切换为深色
     - scheme: slate
-      primary: teal
-      accent: amber
+      primary: blue
+      accent: blue
       toggle:
         icon: material/weather-sunny
         name: 切换为浅色
+  # 不引 Google Fonts：中文读者经常取不到，正文用系统字体栈（见 stylesheets/extra.css）
+  font: false
   features:
     - navigation.sections
+    - navigation.path        # 面包屑，Read the Docs 风格的一部分
+    - navigation.footer      # 上一页 / 下一页
     - navigation.top
+    - toc.follow
     - content.code.copy
 
 plugins:

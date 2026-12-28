@@ -103,3 +103,284 @@
     min-width: 0;
   }
 }
+
+/* ─────────────────────────────────────────────────────────────────────────
+ * Read the Docs 外观
+ *
+ * 结构与 Material 一致（左章节树 + 中正文 + 右页内目录），只换视觉：深色侧栏、
+ * 白底正文、RTD 蓝链接、带边框的代码块与表格、面包屑与上一页/下一页。
+ * 深色模式（slate）保留，同一批变量另给一套值，图仍是浅/深两版按配色切换。
+ * 字体不引 Google Fonts（中文读者经常取不到），用系统栈。
+ * ──────────────────────────────────────────────────────────────────────── */
+
+:root {
+  --rtd-blue: #2980b9;
+  --rtd-border: #e1e4e5;
+  --rtd-code-bg: #f8f8f8;
+  --rtd-inline-fg: #e74c3c;
+  --rtd-heading: #2c3e50;
+  --rtd-sidebar-bg: #343131;
+  --rtd-sidebar-fg: #d6d3d1;
+  --rtd-sidebar-active: #4e4a4a;
+  --rtd-table-head: #f3f6f6;
+}
+
+[data-md-color-scheme="default"] {
+  --md-default-bg-color: #ffffff;
+  --md-typeset-color: #404040;
+  --md-default-fg-color: #404040;
+  --md-default-fg-color--light: #6a737d;
+  --md-typeset-a-color: var(--rtd-blue);
+  --md-accent-fg-color: #1f618d;
+  --md-primary-fg-color: #2980b9;
+  --md-primary-fg-color--light: #3d97d3;
+  --md-primary-fg-color--dark: #1f618d;
+}
+
+[data-md-color-scheme="slate"] {
+  --rtd-blue: #6cb2e3;
+  --rtd-border: #3a4149;
+  --rtd-code-bg: #232830;
+  --rtd-inline-fg: #f0a0a0;
+  --rtd-heading: #dfe6ee;
+  --rtd-sidebar-bg: #1f2022;
+  --rtd-sidebar-fg: #c8ccd2;
+  --rtd-sidebar-active: #33383e;
+  --rtd-table-head: #262c33;
+  --md-typeset-a-color: var(--rtd-blue);
+  --md-accent-fg-color: #8cc7ee;
+  --md-primary-fg-color: #1f618d;
+  --md-primary-fg-color--light: #2980b9;
+  --md-primary-fg-color--dark: #17496b;
+}
+
+/* 正文字体：系统栈 + 中文回退，行高按 RTD 的 1.7 */
+.md-typeset,
+.md-nav,
+.md-header,
+.md-footer {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans CJK SC",
+    "PingFang SC", "Microsoft YaHei", Roboto, Arial, sans-serif;
+}
+
+.md-typeset {
+  line-height: 1.7;
+}
+
+/* 顶栏：白底、一条细线，和侧栏形成对比 */
+.md-header {
+  background-color: var(--md-default-bg-color);
+  color: #404040;
+  box-shadow: none;
+  border-bottom: 1px solid var(--rtd-border);
+}
+
+/* Material 在滚动时会给顶栏加投影，这里连那个状态一起压掉 */
+.md-header,
+.md-header--shadow,
+.md-header--lifted {
+  box-shadow: none;
+}
+
+/* 顶栏里的图标与文字跟随顶栏前景色，避免白字压在白底上 */
+.md-header__button,
+.md-header__topic,
+.md-search__icon,
+.md-search__input {
+  color: inherit;
+}
+
+[data-md-color-scheme="slate"] .md-header {
+  color: #dfe6ee;
+}
+
+.md-header__title,
+.md-header__topic,
+.md-header__button,
+.md-header__source,
+.md-source {
+  color: inherit;
+}
+
+.md-header__topic:first-child {
+  font-weight: 700;
+  color: var(--rtd-heading);
+}
+
+.md-header__source {
+  color: var(--rtd-blue);
+}
+
+/* 面包屑（features: navigation.path） */
+.md-path {
+  font-size: 0.7rem;
+  color: var(--md-default-fg-color--light);
+}
+
+.md-path__item:last-child {
+  color: var(--rtd-heading);
+}
+
+/* 搜索框：浅灰底、细边框，RTD 的样式 */
+.md-search__form {
+  background-color: var(--rtd-code-bg);
+  border: 1px solid var(--rtd-border);
+  border-radius: 2px;
+  box-shadow: none;
+}
+
+.md-search__input {
+  color: var(--md-typeset-color);
+}
+
+.md-search__input::placeholder {
+  color: var(--md-default-fg-color--light);
+}
+
+/* 左侧章节树：深底浅字，当前项左侧蓝条 */
+.md-sidebar--primary {
+  background-color: var(--rtd-sidebar-bg);
+}
+
+.md-sidebar--primary .md-nav__link,
+.md-sidebar--primary .md-nav__title,
+.md-sidebar--primary .md-nav__icon {
+  color: var(--rtd-sidebar-fg);
+}
+
+.md-sidebar--primary .md-nav__link:hover {
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.06);
+}
+
+.md-sidebar--primary .md-nav--primary > .md-nav__list > .md-nav__item--section > .md-nav__link,
+.md-sidebar--primary .md-nav__item--nested > .md-nav__link {
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.md-sidebar--primary .md-nav__link--active,
+.md-sidebar--primary .md-nav__item .md-nav__link--active {
+  color: #ffffff;
+  background-color: var(--rtd-sidebar-active);
+  border-left: 2px solid var(--rtd-blue);
+}
+
+/* 正文：标题用深石板色，链接 RTD 蓝，行内代码带边框 */
+.md-typeset h1,
+.md-typeset h2,
+.md-typeset h3,
+.md-typeset h4 {
+  color: var(--rtd-heading);
+  font-weight: 700;
+}
+
+.md-typeset h1 {
+  font-size: 1.9rem;
+  margin-bottom: 0.6em;
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid var(--rtd-border);
+}
+
+.md-typeset h2 {
+  font-size: 1.45rem;
+  padding-bottom: 0.25em;
+  border-bottom: 1px solid var(--rtd-border);
+}
+
+.md-typeset a {
+  color: var(--rtd-blue);
+  text-decoration: none;
+}
+
+.md-typeset a:hover {
+  text-decoration: underline;
+}
+
+.md-typeset :not(pre) > code {
+  color: var(--rtd-inline-fg);
+  background-color: var(--md-default-bg-color);
+  border: 1px solid var(--rtd-border);
+  border-radius: 2px;
+  padding: 0 0.25em;
+  font-size: 0.85em;
+}
+
+/* 代码块：浅灰底 + 1px 边框，无圆角 */
+.md-typeset .highlight,
+.md-typeset pre > code {
+  background-color: var(--rtd-code-bg);
+  border: 1px solid var(--rtd-border);
+  border-radius: 0;
+}
+
+.md-typeset pre > code {
+  padding: 0.6rem 0.8rem;
+}
+
+/* 表格：外框 + 单元格细线，表头浅灰 */
+.md-typeset table:not([class]) {
+  border: 1px solid var(--rtd-border);
+  border-radius: 0;
+  font-size: 0.78rem;
+}
+
+.md-typeset table:not([class]) th {
+  background-color: var(--rtd-table-head);
+  color: var(--rtd-heading);
+  border: 1px solid var(--rtd-border);
+  font-weight: 700;
+}
+
+.md-typeset table:not([class]) td {
+  border: 1px solid var(--rtd-border);
+}
+
+/* 提示块：RTD 的左侧色条更像引用块 */
+.md-typeset .admonition,
+.md-typeset details {
+  border-width: 1px;
+  border-radius: 2px;
+  border-left-width: 4px;
+  box-shadow: none;
+}
+
+/* 页脚：一条分隔线 + 上一页/下一页，版权区收窄 */
+.md-footer {
+  background-color: var(--md-default-bg-color);
+  color: var(--md-default-fg-color--light);
+  border-top: 1px solid var(--rtd-border);
+}
+
+.md-footer__inner {
+  border-bottom: 1px solid var(--rtd-border);
+}
+
+.md-footer__link {
+  color: var(--rtd-blue);
+  opacity: 1;
+}
+
+.md-footer__title,
+.md-footer__direction {
+  color: var(--md-default-fg-color--light);
+}
+
+.md-footer-meta {
+  background-color: var(--md-default-bg-color);
+  color: var(--md-default-fg-color--light);
+}
+
+.md-copyright {
+  color: var(--md-default-fg-color--light);
+}
+
+/* 页内目录（右侧）：细字，当前节用蓝色 */
+.md-sidebar--secondary .md-nav__link {
+  font-size: 0.66rem;
+}
+
+.md-sidebar--secondary .md-nav__link--active {
+  color: var(--rtd-blue);
+  font-weight: 600;
+}
