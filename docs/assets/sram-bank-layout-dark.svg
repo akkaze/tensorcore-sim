@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="720" height="320" viewBox="0 0 720 320">
+<defs>
+</defs>
+<text x="22" y="27.95" font-size="17" text-anchor="start" fill="#e3e9f0" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="bold">一拍 8 个地址在 8 个 bank 上的落位：步长决定 γ</text>
+<text x="22" y="52.375" font-size="12.5" text-anchor="start" fill="#9aa7b4" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">N_b = 8、W_b = 16 B；访问是等步长地址 a_k = a_0 + kσ，m = σ/W_b；同格里多个点表示这些访问要在同一 bank 上串行</text>
+<text x="22" y="82.375" font-size="12.5" text-anchor="start" fill="#e3e9f0" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="bold">σ = 16 B</text>
+<text x="22" y="98.675" font-size="10.5" text-anchor="start" fill="#9aa7b4" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">m = 1，8 个 bank 各一个</text>
+<rect x="176.0" y="75" width="54.0" height="26" fill="#2c2340" stroke="#4a5563" stroke-width="0.9" rx="2" />
+<rect x="232.0" y="75" width="54.0" height="26" fill="#2c2340" stroke="#4a5563" stroke-width="0.9" rx="2" />
+<rect x="288.0" y="75" width="54.0" height="26" fill="#2c2340" stroke="#4a5563" stroke-width="0.9" rx="2" />
+<rect x="344.0" y="75" width="54.0" height="26" fill="#2c2340" stroke="#4a5563" stroke-width="0.9" rx="2" />
+<rect x="400.0" y="75" width="54.0" height="26" fill="#2c2340" stroke="#4a5563" stroke-width="0.9" rx="2" />
+<rect x="456.0" y="75" width="54.0" height="26" fill="#2c2340" stroke="#4a5563" stroke-width="0.9" rx="2" />
+<rect x="512.0" y="75" width="54.0" height="26" fill="#2c2340" stroke="#4a5563" stroke-width="0.9" rx="2" />
+<rect x="568.0" y="75" width="54.0" height="26" fill="#2c2340" stroke="#4a5563" stroke-width="0.9" rx="2" />
+<circle cx="203.0" cy="84.0" r="3.4" fill="#4fd1c5" stroke="none" />
+<circle cx="259.0" cy="84.0" r="3.4" fill="#4fd1c5" stroke="none" />
+<circle cx="315.0" cy="84.0" r="3.4" fill="#4fd1c5" stroke="none" />
+<circle cx="371.0" cy="84.0" r="3.4" fill="#4fd1c5" stroke="none" />
+<circle cx="427.0" cy="84.0" r="3.4" fill="#4fd1c5" stroke="none" />
+<circle cx="483.0" cy="84.0" r="3.4" fill="#4fd1c5" stroke="none" />
+<circle cx="539.0" cy="84.0" r="3.4" fill="#4fd1c5" stroke="none" />
+<circle cx="595.0" cy="84.0" r="3.4" fill="#4fd1c5" stroke="none" />
+<text x="642" y="83.55" font-size="13" text-anchor="start" fill="#e3e9f0" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="bold">γ = 1</text>
+<text x="203.0" y="110.325" font-size="9.5" text-anchor="middle" fill="#9aa7b4" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">b0</text>
+<text x="259.0" y="110.325" font-size="9.5" text-anchor="middle" fill="#9aa7b4" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">b1</text>
+<text x="315.0" y="110.325" font-size="9.5" text-anchor="middle" fill="#9aa7b4" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">b2</text>
+<text x="371.0" y="110.325" font-size="9.5" text-anchor="middle" fill="#9aa7b4" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">b3</text>
+<text x="427.0" y="110.325" font-size="9.5" text-anchor="middle" fill="#9aa7b4" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">b4</text>
+<text x="483.0" y="110.325" font-size="9.5" text-anchor="middle" fill="#9aa7b4" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">b5</text>
+<text x="539.0" y="110.325" font-size="9.5" text-anchor="middle" fill="#9aa7b4" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">b6</text>
+<text x="595.0" y="110.325" font-size="9.5" text-anchor="middle" fill="#9aa7b4" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">b7</text>
+<text x="22" y="160.375" font-size="12.5" text-anchor="start" fill="#e3e9f0" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="bold">σ = 32 B</text>
+<text x="22" y="176.675" font-size="10.5" text-anchor="start" fill="#9aa7b4" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">m = 2，每个 bank 两个</text>
+<rect x="176.0" y="153" width="54.0" height="26" fill="#2c2340" stroke="#4a5563" stroke-width="0.9" rx="2" />
+<rect x="232.0" y="153" width="54.0" height="26" fill="#2c2340" stroke="#4a5563" stroke-width="0.9" rx="2" />
+<rect x="288.0" y="153" width="54.0" height="26" fill="#2c2340" stroke="#4a5563" stroke-width="0.9" rx="2" />
+<rect x="344.0" y="153" width="54.0" height="26" fill="#2c2340" stroke="#4a5563" stroke-width="0.9" rx="2" />
+<rect x="400.0" y="153" width="54.0" height="26" fill="#2c2340" stroke="#4a5563" stroke-width="0.9" rx="2" />
+<rect x="456.0" y="153" width="54.0" height="26" fill="#2c2340" stroke="#4a5563" stroke-width="0.9" rx="2" />
+<rect x="512.0" y="153" width="54.0" height="26" fill="#2c2340" stroke="#4a5563" stroke-width="0.9" rx="2" />
+<rect x="568.0" y="153" width="54.0" height="26" fill="#2c2340" stroke="#4a5563" stroke-width="0.9" rx="2" />
+<circle cx="197.5" cy="162.0" r="3.4" fill="#f87171" stroke="none" />
+<circle cx="208.5" cy="162.0" r="3.4" fill="#f87171" stroke="none" />
+<circle cx="309.5" cy="162.0" r="3.4" fill="#f87171" stroke="none" />
+<circle cx="320.5" cy="162.0" r="3.4" fill="#f87171" stroke="none" />
+<circle cx="421.5" cy="162.0" r="3.4" fill="#f87171" stroke="none" />
+<circle cx="432.5" cy="162.0" r="3.4" fill="#f87171" stroke="none" />
+<circle cx="533.5" cy="162.0" r="3.4" fill="#f87171" stroke="none" />
+<circle cx="544.5" cy="162.0" r="3.4" fill="#f87171" stroke="none" />
+<text x="642" y="161.55" font-size="13" text-anchor="start" fill="#f87171" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="bold">γ = 2</text>
+<text x="22" y="238.375" font-size="12.5" text-anchor="start" fill="#e3e9f0" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="bold">σ = 512 B</text>
+<text x="22" y="254.675" font-size="10.5" text-anchor="start" fill="#9aa7b4" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">m = 32，全挤在 b0</text>
+<rect x="176.0" y="231" width="54.0" height="26" fill="#2c2340" stroke="#4a5563" stroke-width="0.9" rx="2" />
+<rect x="232.0" y="231" width="54.0" height="26" fill="#2c2340" stroke="#4a5563" stroke-width="0.9" rx="2" />
+<rect x="288.0" y="231" width="54.0" height="26" fill="#2c2340" stroke="#4a5563" stroke-width="0.9" rx="2" />
+<rect x="344.0" y="231" width="54.0" height="26" fill="#2c2340" stroke="#4a5563" stroke-width="0.9" rx="2" />
+<rect x="400.0" y="231" width="54.0" height="26" fill="#2c2340" stroke="#4a5563" stroke-width="0.9" rx="2" />
+<rect x="456.0" y="231" width="54.0" height="26" fill="#2c2340" stroke="#4a5563" stroke-width="0.9" rx="2" />
+<rect x="512.0" y="231" width="54.0" height="26" fill="#2c2340" stroke="#4a5563" stroke-width="0.9" rx="2" />
+<rect x="568.0" y="231" width="54.0" height="26" fill="#2c2340" stroke="#4a5563" stroke-width="0.9" rx="2" />
+<circle cx="186.5" cy="240.0" r="3.4" fill="#f87171" stroke="none" />
+<circle cx="197.5" cy="240.0" r="3.4" fill="#f87171" stroke="none" />
+<circle cx="208.5" cy="240.0" r="3.4" fill="#f87171" stroke="none" />
+<circle cx="219.5" cy="240.0" r="3.4" fill="#f87171" stroke="none" />
+<circle cx="186.5" cy="250.0" r="3.4" fill="#f87171" stroke="none" />
+<circle cx="197.5" cy="250.0" r="3.4" fill="#f87171" stroke="none" />
+<circle cx="208.5" cy="250.0" r="3.4" fill="#f87171" stroke="none" />
+<circle cx="219.5" cy="250.0" r="3.4" fill="#f87171" stroke="none" />
+<text x="642" y="239.55" font-size="13" text-anchor="start" fill="#f87171" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="bold">γ = 8</text>
+<text x="22" y="289.675" font-size="10.5" text-anchor="start" fill="#9aa7b4" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">bank(a) = floor(a/W_b) mod N_b；m = σ/W_b；N_touched = N_b / gcd(m, N_b)；γ = max(1, ceil(P / N_touched))</text>
+</svg>

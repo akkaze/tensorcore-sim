@@ -363,6 +363,20 @@ $$
 - 步长恰好是通道宽度的整数倍且与 $N_b$ 有公因子时，冲突最重（例如 32 通道、步长 512 B 时
   $\gcd(32,32)=32$，$P$ 路全部落到同一批通道）。
 
+同一条 bank 条，三种步长下的落位：
+
+<figure class="fig">
+  <img class="fig-light" src="../assets/sram-bank-layout.svg" alt="一拍 8 个等步长地址在 8 个 bank 上的落位：步长 16 B 时每个 bank 一个点、γ=1；32 B 时每个 bank 两个点、γ=2；512 B 时 8 个点全挤在 b0、γ=8">
+  <img class="fig-dark" src="../assets/sram-bank-layout-dark.svg" alt="一拍 8 个等步长地址在 8 个 bank 上的落位：步长 16 B 时每个 bank 一个点、γ=1；32 B 时每个 bank 两个点、γ=2；512 B 时 8 个点全挤在 b0、γ=8">
+</figure>
+
+- 一行是一条 bank 条，格是 `b0…b7`，格内一个点是一次访问，一行共 8 个点；
+- 第 $k$ 个地址落在 $(k\,m)\bmod N_b$：$m=1$ 铺满八个 bank，$m=2$ 只碰到偶数号，
+  $m=32$ 的 $32 \bmod 8 = 0$ 让八个点全落在 `b0`；
+- 同一格堆了几个点，就要几拍串行读完，这个拍数就是 γ；右侧数字标红表示这一拍撞了；
+- $N_{touched}=N_b/\gcd(m,N_b)$ 是这一拍实际碰到的 bank 数，γ 再按 $P/N_{touched}$
+  向上取整。
+
 **阵列对 SRAM 的需求**。$H\times W$ 的阵列每周期需要 $H$ 个激活 + $W$ 个权重（行列广播），
 按「不同字」计：
 
