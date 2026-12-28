@@ -48,6 +48,7 @@ typst compile --input dark=1 docs/figures/<name>.typ docs/assets/<name>-dark.svg
 | [gemm-scale.typ](figures/gemm-scale.typ) · [decode-batch.typ](figures/decode-batch.typ) · [mtp-sweep.typ](figures/mtp-sweep.typ) | 同名 | 规模、批大小与 MTP 扫描 |
 | [dataflow-bars.typ](figures/dataflow-bars.typ) · [precision-bars.typ](figures/precision-bars.typ) · [elem-format.typ](figures/elem-format.typ) | 同名 | 数据流、精度与元素格式对比 |
 | [cluster-split-cycles.typ](figures/cluster-split-cycles.typ) · [cluster-split-traffic.typ](figures/cluster-split-traffic.typ) · [cluster-scaling.typ](figures/cluster-scaling.typ) | 同名 | 集群切分的周期、流量与缩放曲线 |
+| [interleave-bits.typ](figures/interleave-bits.typ) · [dram-channels.typ](figures/dram-channels.typ) | 同名 | 交错粒度与通道数的扫描曲线 |
 
 ## drawsvg：版图与落位
 
