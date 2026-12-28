@@ -237,20 +237,28 @@
   color: var(--md-default-fg-color--light);
 }
 
-/* 左侧章节树：深底浅字，当前项左侧蓝条 */
+/* 左侧章节树：深底浅字，当前项白字 + 左侧蓝条。
+ * 在子树里重设 --md-typeset-a-color / --md-accent-fg-color，Material 给
+ * 链接与当前项用的蓝色就不会漏到这个深色底上（浅蓝压在深灰上几乎看不清）。 */
 .md-sidebar--primary {
+  --md-typeset-a-color: #e6e2e0;
+  --md-accent-fg-color: #ffffff;
+  --md-default-fg-color: #e6e2e0;
+  --md-default-fg-color--light: #cfcac7;
   background-color: var(--rtd-sidebar-bg);
 }
 
 .md-sidebar--primary .md-nav__link,
 .md-sidebar--primary .md-nav__title,
 .md-sidebar--primary .md-nav__icon {
-  color: var(--rtd-sidebar-fg);
+  color: #e6e2e0;
+  opacity: 1;
 }
 
-.md-sidebar--primary .md-nav__link:hover {
+.md-sidebar--primary .md-nav__link:hover,
+.md-sidebar--primary .md-nav__link:focus {
   color: #ffffff;
-  background-color: rgba(255, 255, 255, 0.06);
+  background-color: rgba(255, 255, 255, 0.08);
 }
 
 .md-sidebar--primary .md-nav--primary > .md-nav__list > .md-nav__item--section > .md-nav__link,
@@ -260,10 +268,12 @@
 }
 
 .md-sidebar--primary .md-nav__link--active,
+.md-sidebar--primary .md-nav__item--active > .md-nav__link,
 .md-sidebar--primary .md-nav__item .md-nav__link--active {
   color: #ffffff;
   background-color: var(--rtd-sidebar-active);
-  border-left: 2px solid var(--rtd-blue);
+  border-left: 2px solid #4aa3d9;
+  opacity: 1;
 }
 
 /* 正文：标题用深石板色，链接 RTD 蓝，行内代码带边框 */

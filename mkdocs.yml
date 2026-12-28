@@ -56,7 +56,9 @@ extra_css:
 
 extra_javascript:
   - javascripts/mathjax.js
-  - https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js
+  # MathJax 随仓库发布（SVG 输出，不依赖字体文件）：CDN 在部分网络下取不到，
+  # 取不到时正文里的 $…$ 会原样显示成源码。
+  - javascripts/mathjax/tex-mml-svg.js
 
 # Keep d2 diagrams at the size they were drawn at instead of the column width.
 hooks:
