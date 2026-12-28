@@ -44,19 +44,13 @@ tensorcore gemm --m 128 --n 2048 --k 2048 --height 32 --width 32 \
 
 ## 2 模型：元素 → 地址 → 通道
 
-两个环节决定了元素落在哪个通道：
+两个环节决定了元素落在哪个通道：先由元素编号折出它所在的 line，再看这条 line 的地址落在
+哪个通道上。五级串成一条链，每一级都只是一次函数运算：
 
-```d2
-direction: down
-
-elem: "元素 id e\n（按操作数稠密编号）"
-line: "行号\nL(e) = ⌊e·b_e / B_tx⌋"
-burst: "一次 burst\n连续 L 条\n（顺序分配）"
-ch: "通道\nch = ⌊a / K⌋ mod N_ch"
-dram: "通道内地址\na′ = ⌊a /(K·N_ch)⌋·K + (a mod K)"
-
-elem -> line -> burst -> ch -> dram
-```
+<figure class="fig">
+  <img class="fig-light" src="../assets/elem-addr-channel.svg" alt="元素到通道地址的五级链：元素 id e → 行号 L(e)=⌊e·b_e/B_tx⌋ → 一次 burst 连续 L 条 line、L×B_tx 字节 → 通道号 ch=⌊a/K⌋ mod N_ch → 通道内地址 a′ 把通道位挖掉；橙色两级与行/地址有关，蓝色两级与通道有关">
+  <img class="fig-dark" src="../assets/elem-addr-channel-dark.svg" alt="元素到通道地址的五级链：元素 id e → 行号 L(e)=⌊e·b_e/B_tx⌋ → 一次 burst 连续 L 条 line、L×B_tx 字节 → 通道号 ch=⌊a/K⌋ mod N_ch → 通道内地址 a′ 把通道位挖掉；橙色两级与行/地址有关，蓝色两级与通道有关">
+</figure>
 
 - **元素 → 行**：每个操作数按稠密 id 编号，命中判断用
   $L(e)=\lfloor e\,b_e/B_{tx}\rfloor$ 折算成行号，$b_e$ 是该操作数的元素位宽（由
