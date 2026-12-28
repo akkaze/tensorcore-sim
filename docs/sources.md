@@ -19,7 +19,6 @@ d2 代码块直接写在页面里，渲染由 `mkdocs-d2-plugin` 完成（`layou
 | 命令行 | <a href="../figures/inline-cli.txt">inline-cli.txt</a> |
 | Rust API | <a href="../figures/inline-api.txt">inline-api.txt</a> |
 | 设计 | <a href="../figures/inline-design.txt">inline-design.txt</a> |
-| 数据流与架构模板 | <a href="../figures/inline-dataflows.txt">inline-dataflows.txt</a> |
 | 片上并行与张量布局 | <a href="../figures/inline-onchip-parallelism.txt">inline-onchip-parallelism.txt</a> |
 | 多通道并行与张量布局（片外） | <a href="../figures/inline-memory-parallelism.txt">inline-memory-parallelism.txt</a> |
 
@@ -68,6 +67,14 @@ PYTHONPATH=<skill>/scripts python3.10 docs/figures/<name>.py docs/assets/<name>-
 | [onchip-path.py](figures/onchip-path.py) | `onchip-path` | 片上片外的六级并行单元 |
 | [cluster-split-layout.py](figures/cluster-split-layout.py) | `cluster-split-layout` | 共享带宽与三种切分轴 |
 | [wave-bank-map.py](figures/wave-bank-map.py) | `wave-bank-map` | 对角波前落 bank |
+| [dataflows-arrays.py](figures/dataflows-arrays.py) | `df-*`（10 张，各出浅/深两版） | 七种数据流的阵列、fold 划分、demand 矩阵与广播展开 |
+
+`dataflows-arrays.py` 是这张表里的例外：一个脚本出全部 10 张，参数给输出目录而不是
+单个文件名，跑完浅色与深色两套一起落盘。
+
+```bash
+PYTHONPATH=<skill>/scripts python3.10 docs/figures/dataflows-arrays.py docs/assets
+```
 
 ## 构建
 

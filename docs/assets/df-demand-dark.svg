@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="530.875" height="491.0" viewBox="0 0 530.875 491.0">
+<defs>
+</defs>
+<text x="22" y="27.95" font-size="17" text-anchor="start" fill="#e3e9f0" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="bold">os 的 demand 矩阵：一行是一拍</text>
+<text x="22" y="52.375" font-size="12.5" text-anchor="start" fill="#9aa7b4" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">H = W = 2、K = 3：行数正好是 K + H + W - 2 = 5</text>
+<text x="88.4296875" y="111.2" font-size="12" text-anchor="middle" fill="#9aa7b4" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">A0</text>
+<text x="165.6015625" y="111.2" font-size="12" text-anchor="middle" fill="#9aa7b4" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">A1</text>
+<text x="242.7734375" y="111.2" font-size="12" text-anchor="middle" fill="#9aa7b4" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">B0</text>
+<text x="319.9453125" y="111.2" font-size="12" text-anchor="middle" fill="#9aa7b4" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">B1</text>
+<text x="397.1171875" y="111.2" font-size="12" text-anchor="middle" fill="#9aa7b4" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">C0</text>
+<text x="474.2890625" y="111.2" font-size="12" text-anchor="middle" fill="#9aa7b4" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">C1</text>
+<text x="41.84375" y="151.2" font-size="12" text-anchor="end" fill="#9aa7b4" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">t=0</text>
+<text x="41.84375" y="211.2" font-size="12" text-anchor="end" fill="#9aa7b4" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">t=1</text>
+<text x="41.84375" y="271.2" font-size="12" text-anchor="end" fill="#9aa7b4" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">t=2</text>
+<text x="41.84375" y="331.2" font-size="12" text-anchor="end" fill="#9aa7b4" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">t=3</text>
+<text x="41.84375" y="391.2" font-size="12" text-anchor="end" fill="#9aa7b4" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">t=4</text>
+<text x="127.015625" y="81.2" font-size="12" text-anchor="middle" fill="#e3e9f0" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="bold">ifmap 端口（沿 m）</text>
+<text x="281.359375" y="81.2" font-size="12" text-anchor="middle" fill="#e3e9f0" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="bold">filter 端口（沿 n）</text>
+<text x="435.703125" y="81.2" font-size="12" text-anchor="middle" fill="#e3e9f0" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="bold">ofmap 端口</text>
+<rect x="53.84375" y="127.0" width="69.171875" height="52.0" fill="#252d38" stroke="#4a5563" stroke-width="1.1" rx="7" />
+<text x="88.4296875" y="150.975" font-size="13.5" text-anchor="middle" fill="#e3e9f0" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">A[0,0]</text>
+<rect x="131.015625" y="127.0" width="69.171875" height="52.0" fill="none" stroke="#4a5563" stroke-width="1.1" rx="7" stroke-dasharray="4 3" />
+<text x="165.6015625" y="150.975" font-size="13.5" text-anchor="middle" fill="#9aa7b4" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">-1</text>
+<rect x="208.1875" y="127.0" width="69.171875" height="52.0" fill="#252d38" stroke="#4a5563" stroke-width="1.1" rx="7" />
+<text x="242.7734375" y="150.975" font-size="13.5" text-anchor="middle" fill="#e3e9f0" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">B[0,0]</text>
+<rect x="285.359375" y="127.0" width="69.171875" height="52.0" fill="none" stroke="#4a5563" stroke-width="1.1" rx="7" stroke-dasharray="4 3" />
+<text x="319.9453125" y="150.975" font-size="13.5" text-anchor="middle" fill="#9aa7b4" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">-1</text>
+<rect x="362.53125" y="127.0" width="69.171875" height="52.0" fill="none" stroke="#4a5563" stroke-width="1.1" rx="7" stroke-dasharray="4 3" />
+<text x="397.1171875" y="150.975" font-size="13.5" text-anchor="middle" fill="#9aa7b4" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">-1</text>
+<rect x="439.703125" y="127.0" width="69.171875" height="52.0" fill="none" stroke="#4a5563" stroke-width="1.1" rx="7" stroke-dasharray="4 3" />
+<text x="474.2890625" y="150.975" font-size="13.5" text-anchor="middle" fill="#9aa7b4" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">-1</text>
+<rect x="53.84375" y="187.0" width="69.171875" height="52.0" fill="#252d38" stroke="#4a5563" stroke-width="1.1" rx="7" />
+<text x="88.4296875" y="210.975" font-size="13.5" text-anchor="middle" fill="#e3e9f0" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">A[1,0]</text>
+<rect x="131.015625" y="187.0" width="69.171875" height="52.0" fill="#252d38" stroke="#4a5563" stroke-width="1.1" rx="7" />
+<text x="165.6015625" y="210.975" font-size="13.5" text-anchor="middle" fill="#e3e9f0" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">A[0,1]</text>
+<rect x="208.1875" y="187.0" width="69.171875" height="52.0" fill="#252d38" stroke="#4a5563" stroke-width="1.1" rx="7" />
+<text x="242.7734375" y="210.975" font-size="13.5" text-anchor="middle" fill="#e3e9f0" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">B[1,0]</text>
+<rect x="285.359375" y="187.0" width="69.171875" height="52.0" fill="#252d38" stroke="#4a5563" stroke-width="1.1" rx="7" />
+<text x="319.9453125" y="210.975" font-size="13.5" text-anchor="middle" fill="#e3e9f0" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">B[0,1]</text>
+<rect x="362.53125" y="187.0" width="69.171875" height="52.0" fill="none" stroke="#4a5563" stroke-width="1.1" rx="7" stroke-dasharray="4 3" />
+<text x="397.1171875" y="210.975" font-size="13.5" text-anchor="middle" fill="#9aa7b4" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">-1</text>
+<rect x="439.703125" y="187.0" width="69.171875" height="52.0" fill="none" stroke="#4a5563" stroke-width="1.1" rx="7" stroke-dasharray="4 3" />
+<text x="474.2890625" y="210.975" font-size="13.5" text-anchor="middle" fill="#9aa7b4" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">-1</text>
+<rect x="53.84375" y="247.0" width="69.171875" height="52.0" fill="#252d38" stroke="#4a5563" stroke-width="1.1" rx="7" />
+<text x="88.4296875" y="270.975" font-size="13.5" text-anchor="middle" fill="#e3e9f0" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">A[2,0]</text>
+<rect x="131.015625" y="247.0" width="69.171875" height="52.0" fill="#252d38" stroke="#4a5563" stroke-width="1.1" rx="7" />
+<text x="165.6015625" y="270.975" font-size="13.5" text-anchor="middle" fill="#e3e9f0" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">A[1,1]</text>
+<rect x="208.1875" y="247.0" width="69.171875" height="52.0" fill="#252d38" stroke="#4a5563" stroke-width="1.1" rx="7" />
+<text x="242.7734375" y="270.975" font-size="13.5" text-anchor="middle" fill="#e3e9f0" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">B[2,0]</text>
+<rect x="285.359375" y="247.0" width="69.171875" height="52.0" fill="#252d38" stroke="#4a5563" stroke-width="1.1" rx="7" />
+<text x="319.9453125" y="270.975" font-size="13.5" text-anchor="middle" fill="#e3e9f0" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">B[1,1]</text>
+<rect x="362.53125" y="247.0" width="69.171875" height="52.0" fill="#252d38" stroke="#4a5563" stroke-width="1.1" rx="7" />
+<text x="397.1171875" y="270.975" font-size="13.5" text-anchor="middle" fill="#e3e9f0" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">C[0,0]</text>
+<rect x="439.703125" y="247.0" width="69.171875" height="52.0" fill="none" stroke="#4a5563" stroke-width="1.1" rx="7" stroke-dasharray="4 3" />
+<text x="474.2890625" y="270.975" font-size="13.5" text-anchor="middle" fill="#9aa7b4" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">-1</text>
+<rect x="53.84375" y="307.0" width="69.171875" height="52.0" fill="none" stroke="#4a5563" stroke-width="1.1" rx="7" stroke-dasharray="4 3" />
+<text x="88.4296875" y="330.975" font-size="13.5" text-anchor="middle" fill="#9aa7b4" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">-1</text>
+<rect x="131.015625" y="307.0" width="69.171875" height="52.0" fill="#252d38" stroke="#4a5563" stroke-width="1.1" rx="7" />
+<text x="165.6015625" y="330.975" font-size="13.5" text-anchor="middle" fill="#e3e9f0" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">A[2,1]</text>
+<rect x="208.1875" y="307.0" width="69.171875" height="52.0" fill="none" stroke="#4a5563" stroke-width="1.1" rx="7" stroke-dasharray="4 3" />
+<text x="242.7734375" y="330.975" font-size="13.5" text-anchor="middle" fill="#9aa7b4" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">-1</text>
+<rect x="285.359375" y="307.0" width="69.171875" height="52.0" fill="#252d38" stroke="#4a5563" stroke-width="1.1" rx="7" />
+<text x="319.9453125" y="330.975" font-size="13.5" text-anchor="middle" fill="#e3e9f0" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">B[2,1]</text>
+<rect x="362.53125" y="307.0" width="69.171875" height="52.0" fill="#252d38" stroke="#4a5563" stroke-width="1.1" rx="7" />
+<text x="397.1171875" y="330.975" font-size="13.5" text-anchor="middle" fill="#e3e9f0" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">C[1,0]</text>
+<rect x="439.703125" y="307.0" width="69.171875" height="52.0" fill="#252d38" stroke="#4a5563" stroke-width="1.1" rx="7" />
+<text x="474.2890625" y="330.975" font-size="13.5" text-anchor="middle" fill="#e3e9f0" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">C[0,1]</text>
+<rect x="53.84375" y="367.0" width="69.171875" height="52.0" fill="none" stroke="#4a5563" stroke-width="1.1" rx="7" stroke-dasharray="4 3" />
+<text x="88.4296875" y="390.975" font-size="13.5" text-anchor="middle" fill="#9aa7b4" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">-1</text>
+<rect x="131.015625" y="367.0" width="69.171875" height="52.0" fill="none" stroke="#4a5563" stroke-width="1.1" rx="7" stroke-dasharray="4 3" />
+<text x="165.6015625" y="390.975" font-size="13.5" text-anchor="middle" fill="#9aa7b4" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">-1</text>
+<rect x="208.1875" y="367.0" width="69.171875" height="52.0" fill="none" stroke="#4a5563" stroke-width="1.1" rx="7" stroke-dasharray="4 3" />
+<text x="242.7734375" y="390.975" font-size="13.5" text-anchor="middle" fill="#9aa7b4" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">-1</text>
+<rect x="285.359375" y="367.0" width="69.171875" height="52.0" fill="none" stroke="#4a5563" stroke-width="1.1" rx="7" stroke-dasharray="4 3" />
+<text x="319.9453125" y="390.975" font-size="13.5" text-anchor="middle" fill="#9aa7b4" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">-1</text>
+<rect x="362.53125" y="367.0" width="69.171875" height="52.0" fill="none" stroke="#4a5563" stroke-width="1.1" rx="7" stroke-dasharray="4 3" />
+<text x="397.1171875" y="390.975" font-size="13.5" text-anchor="middle" fill="#9aa7b4" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">-1</text>
+<rect x="439.703125" y="367.0" width="69.171875" height="52.0" fill="#252d38" stroke="#4a5563" stroke-width="1.1" rx="7" />
+<text x="474.2890625" y="390.975" font-size="13.5" text-anchor="middle" fill="#e3e9f0" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">C[1,1]</text>
+<text x="53.84375" y="438.85" font-size="11" text-anchor="start" fill="#9aa7b4" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">-1 是 bubble：该拍该端口不要数据，也就不发访存</text>
+<text x="53.84375" y="457.85" font-size="11" text-anchor="start" fill="#9aa7b4" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">每个操作数从 t = 行号 + 列号 开始，斜着往下走</text>
+</svg>

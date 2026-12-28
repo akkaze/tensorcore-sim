@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="613.28125" height="407.0" viewBox="0 0 613.28125 407.0">
+<defs>
+</defs>
+<text x="22" y="27.95" font-size="17" text-anchor="start" fill="#e3e9f0" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="bold">广播的端口展开：三行按列对齐</text>
+<text x="22" y="52.375" font-size="12.5" text-anchor="start" fill="#9aa7b4" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">第 j 列就是「端口 → lane → 累加器」这一条通道</text>
+<text x="339.34375" y="78.85" font-size="11" text-anchor="middle" fill="#4fd1c5" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">总线只有 1 份 x[kk]，扇出到 B_M 个端口</text>
+<path d="M 87.40625,97 L 591.28125,97" fill="none" stroke="#4fd1c5" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M 591.28125,97 L 582.28125,101.05 L 582.28125,92.95 Z" fill="#4fd1c5" stroke="none" />
+<text x="142.140625" y="119.2" font-size="12" text-anchor="middle" fill="#9aa7b4" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">列 0</text>
+<text x="273.609375" y="119.2" font-size="12" text-anchor="middle" fill="#9aa7b4" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">列 1</text>
+<text x="405.078125" y="119.2" font-size="12" text-anchor="middle" fill="#9aa7b4" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">…</text>
+<text x="536.546875" y="119.2" font-size="12" text-anchor="middle" fill="#9aa7b4" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">列 B_M-1</text>
+<text x="75.40625" y="159.2" font-size="12" text-anchor="end" fill="#9aa7b4" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">总线端口</text>
+<text x="75.40625" y="233.2" font-size="12" text-anchor="end" fill="#9aa7b4" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">MAC lane</text>
+<text x="75.40625" y="307.2" font-size="12" text-anchor="end" fill="#9aa7b4" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">累加器</text>
+<rect x="87.40625" y="135.0" width="109.46875" height="52.0" fill="#252d38" stroke="#4a5563" stroke-width="1.1" rx="7" />
+<text x="142.140625" y="158.75" font-size="15" text-anchor="middle" fill="#e3e9f0" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">p0</text>
+<rect x="218.875" y="135.0" width="109.46875" height="52.0" fill="#252d38" stroke="#4a5563" stroke-width="1.1" rx="7" />
+<text x="273.609375" y="158.75" font-size="15" text-anchor="middle" fill="#e3e9f0" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">p1</text>
+<rect x="350.34375" y="135.0" width="109.46875" height="52.0" fill="#252d38" stroke="#4a5563" stroke-width="1.1" rx="7" />
+<text x="405.078125" y="158.75" font-size="15" text-anchor="middle" fill="#e3e9f0" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">…</text>
+<rect x="481.8125" y="135.0" width="109.46875" height="52.0" fill="#252d38" stroke="#4a5563" stroke-width="1.1" rx="7" />
+<text x="536.546875" y="158.75" font-size="15" text-anchor="middle" fill="#e3e9f0" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">p{B_M-1}</text>
+<rect x="87.40625" y="209.0" width="109.46875" height="52.0" fill="#1e3450" stroke="#4a5563" stroke-width="1.1" rx="7" />
+<text x="142.140625" y="232.75" font-size="15" text-anchor="middle" fill="#e3e9f0" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">lane 0</text>
+<rect x="218.875" y="209.0" width="109.46875" height="52.0" fill="#1e3450" stroke="#4a5563" stroke-width="1.1" rx="7" />
+<text x="273.609375" y="232.75" font-size="15" text-anchor="middle" fill="#e3e9f0" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">lane 1</text>
+<rect x="350.34375" y="209.0" width="109.46875" height="52.0" fill="#1e3450" stroke="#4a5563" stroke-width="1.1" rx="7" />
+<text x="405.078125" y="232.75" font-size="15" text-anchor="middle" fill="#e3e9f0" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">…</text>
+<rect x="481.8125" y="209.0" width="109.46875" height="52.0" fill="#1e3450" stroke="#4a5563" stroke-width="1.1" rx="7" />
+<text x="536.546875" y="232.75" font-size="15" text-anchor="middle" fill="#e3e9f0" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">lane B_M-1</text>
+<rect x="87.40625" y="283.0" width="109.46875" height="52.0" fill="#2c2340" stroke="#4a5563" stroke-width="1.1" rx="7" />
+<text x="142.140625" y="306.75" font-size="15" text-anchor="middle" fill="#e3e9f0" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">acc[0]</text>
+<rect x="218.875" y="283.0" width="109.46875" height="52.0" fill="#2c2340" stroke="#4a5563" stroke-width="1.1" rx="7" />
+<text x="273.609375" y="306.75" font-size="15" text-anchor="middle" fill="#e3e9f0" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">acc[1]</text>
+<rect x="350.34375" y="283.0" width="109.46875" height="52.0" fill="#2c2340" stroke="#4a5563" stroke-width="1.1" rx="7" />
+<text x="405.078125" y="306.75" font-size="15" text-anchor="middle" fill="#e3e9f0" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">…</text>
+<rect x="481.8125" y="283.0" width="109.46875" height="52.0" fill="#2c2340" stroke="#4a5563" stroke-width="1.1" rx="7" />
+<text x="536.546875" y="306.75" font-size="15" text-anchor="middle" fill="#e3e9f0" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">acc[B_M-1]</text>
+<path d="M 142.140625,188.0 L 142.140625,208.0" fill="none" stroke="#4fd1c5" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M 142.140625,208.0 L 138.090625,199.0 L 146.190625,199.0 Z" fill="#4fd1c5" stroke="none" />
+<path d="M 142.140625,262.0 L 142.140625,282.0" fill="none" stroke="#4fd1c5" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M 142.140625,282.0 L 138.090625,273.0 L 146.190625,273.0 Z" fill="#4fd1c5" stroke="none" />
+<path d="M 273.609375,188.0 L 273.609375,208.0" fill="none" stroke="#4fd1c5" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M 273.609375,208.0 L 269.559375,199.0 L 277.659375,199.0 Z" fill="#4fd1c5" stroke="none" />
+<path d="M 273.609375,262.0 L 273.609375,282.0" fill="none" stroke="#4fd1c5" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M 273.609375,282.0 L 269.559375,273.0 L 277.659375,273.0 Z" fill="#4fd1c5" stroke="none" />
+<path d="M 405.078125,188.0 L 405.078125,208.0" fill="none" stroke="#4fd1c5" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M 405.078125,208.0 L 401.028125,199.0 L 409.128125,199.0 Z" fill="#4fd1c5" stroke="none" />
+<path d="M 405.078125,262.0 L 405.078125,282.0" fill="none" stroke="#4fd1c5" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M 405.078125,282.0 L 401.028125,273.0 L 409.128125,273.0 Z" fill="#4fd1c5" stroke="none" />
+<path d="M 536.546875,188.0 L 536.546875,208.0" fill="none" stroke="#4fd1c5" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M 536.546875,208.0 L 532.496875,199.0 L 540.596875,199.0 Z" fill="#4fd1c5" stroke="none" />
+<path d="M 536.546875,262.0 L 536.546875,282.0" fill="none" stroke="#4fd1c5" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M 536.546875,282.0 L 532.496875,273.0 L 540.596875,273.0 Z" fill="#4fd1c5" stroke="none" />
+<text x="87.40625" y="354.85" font-size="11" text-anchor="start" fill="#9aa7b4" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">累加器那一行是跨 kk 的循环依赖，上面两行每拍换新值</text>
+<text x="87.40625" y="373.85" font-size="11" text-anchor="start" fill="#9aa7b4" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-weight="normal">写带宽不随 B_M 增长：总线上始终只有一份数据</text>
+</svg>

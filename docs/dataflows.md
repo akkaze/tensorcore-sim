@@ -13,7 +13,7 @@
 数据流都可以单独覆盖。
 
 后面的阵列图都是矩阵：一个格子一个 PE，行 / 列就是阵列的 `m` / `n`，格内文字是
-该单元驻留的数据。
+该单元驻留的数据；顶上那根箭头是每拍的流入方向，底部箭头是流出方向。
 
 ## 时序模型：fold、skew 与 demand
 
@@ -38,28 +38,10 @@ $$
 `is` 铺 $K\times M$，把 $(M,N)$ 换成对应的两维即可。下图是 `os` 骨架：$3\times3$
 的输出块按 $2\times2$ 阵列切成 4 个 fold，行、列各补到 4。
 
-```d2
-os: "os：3×3 输出块 → 4 个 2×2 fold，补零到 4×4" {
-  grid-rows: 4
-  grid-columns: 4
-  c00: "C[0,0]\nf00"
-  c01: "C[0,1]\nf00"
-  c02: "C[0,2]\nf01"
-  c03: "补零\nf01"
-  c10: "C[1,0]\nf00"
-  c11: "C[1,1]\nf00"
-  c12: "C[1,2]\nf01"
-  c13: "补零\nf01"
-  c20: "C[2,0]\nf10"
-  c21: "C[2,1]\nf10"
-  c22: "C[2,2]\nf11"
-  c23: "补零\nf11"
-  c30: "补零\nf10"
-  c31: "补零\nf10"
-  c32: "补零\nf11"
-  c33: "补零\nf11"
-}
-```
+<figure class="fig">
+  <img class="fig-light" src="../assets/df-fold.svg" alt="os 的 fold：3×3 输出块按 2×2 阵列切成 4 块，同一 fold 的格子同色，右列与末行是补零格">
+  <img class="fig-dark" src="../assets/df-fold-dark.svg" alt="os 的 fold：3×3 输出块按 2×2 阵列切成 4 块，同一 fold 的格子同色，右列与末行是补零格">
+</figure>
 
 - 4 个 fold 按 `f{行}{列}` 编号，与阵列的 `(r, c)` 不是一回事：`f01` 是「第 0 行
   fold、第 1 列 fold」；
@@ -78,28 +60,10 @@ $$
 
 下图把 $4\times4$ 阵列每格的首拍号写出来，同一条反对角线是一拍：
 
-```d2
-pe: "4×4 阵列：格内是 PE 的首拍号 t = r + c" {
-  grid-rows: 4
-  grid-columns: 4
-  a00: "0"
-  a01: "1"
-  a02: "2"
-  a03: "3"
-  a10: "1"
-  a11: "2"
-  a12: "3"
-  a13: "4"
-  a20: "2"
-  a21: "3"
-  a22: "4"
-  a23: "5"
-  a30: "3"
-  a31: "4"
-  a32: "5"
-  a33: "6"
-}
-```
+<figure class="fig">
+  <img class="fig-light" src="../assets/df-skew.svg" alt="skew：4×4 阵列每格的首拍号 t = r + c，同一条反对角线同色、同拍启动">
+  <img class="fig-dark" src="../assets/df-skew-dark.svg" alt="skew：4×4 阵列每格的首拍号 t = r + c，同一条反对角线同色、同拍启动">
+</figure>
 
 - 同一条反对角线 `r + c` 恒定，所以这些格同拍工作；
 - 左上角 `t = 0` 先启动，右下角 `t = 6` 最后启动，两端相差 `H + W - 2`；
@@ -124,42 +88,10 @@ $H+W-2$ 是波前的注水与排空；`ws` / `is` 先把驻留的那个操作数
 维，比 `os` 多付一份 $H$。以 `os`、$H=W=2$、$K=3$ 为例，行是周期、列是 A / B / C
 各 2 个端口：
 
-```d2
-dm: "os demand：行 = 周期，列 = A 2 | B 2 | C 2，-1 = bubble" {
-  grid-rows: 5
-  grid-columns: 6
-  r0c0: "A[0,0]"
-  r0c1: "-1"
-  r0c2: "B[0,0]"
-  r0c3: "-1"
-  r0c4: "-1"
-  r0c5: "-1"
-  r1c0: "A[1,0]"
-  r1c1: "A[0,1]"
-  r1c2: "B[1,0]"
-  r1c3: "B[0,1]"
-  r1c4: "-1"
-  r1c5: "-1"
-  r2c0: "A[2,0]"
-  r2c1: "A[1,1]"
-  r2c2: "B[2,0]"
-  r2c3: "B[1,1]"
-  r2c4: "C[0,0]"
-  r2c5: "-1"
-  r3c0: "-1"
-  r3c1: "A[2,1]"
-  r3c2: "-1"
-  r3c3: "B[2,1]"
-  r3c4: "C[1,0]"
-  r3c5: "C[0,1]"
-  r4c0: "-1"
-  r4c1: "-1"
-  r4c2: "-1"
-  r4c3: "-1"
-  r4c4: "-1"
-  r4c5: "C[1,1]"
-}
-```
+<figure class="fig">
+  <img class="fig-light" src="../assets/df-demand.svg" alt="os 的 demand 矩阵：行是周期 t、列是 A/B/C 三组端口各 2 个，-1 是虚线表示的 bubble">
+  <img class="fig-dark" src="../assets/df-demand-dark.svg" alt="os 的 demand 矩阵：行是周期 t、列是 A/B/C 三组端口各 2 个，-1 是虚线表示的 bubble">
+</figure>
 
 - 5 行就是 `R_{\text{os}} = K + H + W - 2 = 5`，末行下标 4 即 `compute_cycles`；
 - 前 2 列是 ifmap 端口（对应阵列的行 `m`），中间 2 列是 filter 端口（列 `n`），
@@ -192,21 +124,10 @@ DRAM 请求，真正的时序由 Ramulator 逐拍给出。
 每个 PE 在 `m` 内循环中固定一份权重，激活沿行向右流动，部分和沿列向下累积。
 阵列行方向沿 `K`、列方向沿 `N`：
 
-```d2
-ws: "WS 阵列 3×3：每格驻留 w[k,n]" {
-  grid-rows: 3
-  grid-columns: 3
-  p00: "w[0,0]"
-  p01: "w[0,1]"
-  p02: "w[0,2]"
-  p10: "w[1,0]"
-  p11: "w[1,1]"
-  p12: "w[1,2]"
-  p20: "w[2,0]"
-  p21: "w[2,1]"
-  p22: "w[2,2]"
-}
-```
+<figure class="fig">
+  <img class="fig-light" src="../assets/df-ws.svg" alt="WS 的 3×3 阵列：行沿 K、列沿 N，每格驻留一份权重 w[k,n]，激活沿行向右流、部分和沿列向下">
+  <img class="fig-dark" src="../assets/df-ws-dark.svg" alt="WS 的 3×3 阵列：行沿 K、列沿 N，每格驻留一份权重 w[k,n]，激活沿行向右流、部分和沿列向下">
+</figure>
 
 - 行方向是 `K`、列方向是 `N`，格子 `(k, n)` 驻留 `w[k, n]`；
 - `M` 逐拍流过，同一份权重在 `m` 内循环里复用，权重因此只按 fold 读一次；
@@ -237,21 +158,10 @@ for (k0 = 0; k0 < K; k0 += H)               // fold 的行
 每个 PE 的累加器在 `k` 循环中原地累加，激活沿行、权重沿列广播进来。阵列行方向
 沿 `M`、列方向沿 `N`：
 
-```d2
-os: "OS 阵列 3×3：每格驻留 acc[m,n]" {
-  grid-rows: 3
-  grid-columns: 3
-  p00: "acc[0,0]"
-  p01: "acc[0,1]"
-  p02: "acc[0,2]"
-  p10: "acc[1,0]"
-  p11: "acc[1,1]"
-  p12: "acc[1,2]"
-  p20: "acc[2,0]"
-  p21: "acc[2,1]"
-  p22: "acc[2,2]"
-}
-```
+<figure class="fig">
+  <img class="fig-light" src="../assets/df-os.svg" alt="OS 的 3×3 阵列：行沿 M、列沿 N，每格驻留一个累加器 acc[m,n]，A 的列与 B 的行每拍流入">
+  <img class="fig-dark" src="../assets/df-os-dark.svg" alt="OS 的 3×3 阵列：行沿 M、列沿 N，每格驻留一个累加器 acc[m,n]，A 的列与 B 的行每拍流入">
+</figure>
 
 - 行方向是 `M`、列方向是 `N`，格子 `(m, n)` 驻留 `acc[m, n]`；
 - `K` 逐拍流过，每个 PE 在自己那一格上原地累加，部分和不出阵列；
@@ -281,21 +191,10 @@ for (m0 = 0; m0 < M; m0 += H)               // fold 的行
 
 每个 PE 固定一份激活，权重自右向左流过阵列。阵列行方向沿 `K`、列方向沿 `M`：
 
-```d2
-is: "IS 阵列 3×3：每格驻留 a[k,m]" {
-  grid-rows: 3
-  grid-columns: 3
-  p00: "a[0,0]"
-  p01: "a[0,1]"
-  p02: "a[0,2]"
-  p10: "a[1,0]"
-  p11: "a[1,1]"
-  p12: "a[1,2]"
-  p20: "a[2,0]"
-  p21: "a[2,1]"
-  p22: "a[2,2]"
-}
-```
+<figure class="fig">
+  <img class="fig-light" src="../assets/df-is.svg" alt="IS 的 3×3 阵列：行沿 K、列沿 M，每格驻留一份激活 a[k,m]，权重自右向左流过，部分和沿行向右传出">
+  <img class="fig-dark" src="../assets/df-is-dark.svg" alt="IS 的 3×3 阵列：行沿 K、列沿 M，每格驻留一份激活 a[k,m]，权重自右向左流过，部分和沿行向右传出">
+</figure>
 
 - 行方向是 `K`、列方向是 `M`，格子 `(k, m)` 驻留 `a[k, m]`；
 - `N` 逐拍流过，激活在 `n` 内循环中复用，权重沿行自右向左流；
@@ -325,21 +224,10 @@ for (k0 = 0; k0 < K; k0 += H)               // fold 的行
 
 沿用 `is` 骨架：行沿 `K`、列沿 `M`，每格驻留一份激活，并就地累加自己的部分和：
 
-```d2
-asos: "AS-OS 阵列 3×3：每格驻留 a[k,m] + acc" {
-  grid-rows: 3
-  grid-columns: 3
-  p00: "a[0,0]·acc"
-  p01: "a[0,1]·acc"
-  p02: "a[0,2]·acc"
-  p10: "a[1,0]·acc"
-  p11: "a[1,1]·acc"
-  p12: "a[1,2]·acc"
-  p20: "a[2,0]·acc"
-  p21: "a[2,1]·acc"
-  p22: "a[2,2]·acc"
-}
-```
+<figure class="fig">
+  <img class="fig-light" src="../assets/df-asos.svg" alt="AS-OS 的 3×3 阵列：行沿 K、列沿 M，每格驻留一份激活 a[k,m] 并在格内原地累加 acc">
+  <img class="fig-dark" src="../assets/df-asos-dark.svg" alt="AS-OS 的 3×3 阵列：行沿 K、列沿 M，每格驻留一份激活 a[k,m] 并在格内原地累加 acc">
+</figure>
 
 - 骨架同 `is`：行是 `K`、列是 `M`，格子 `(k, m)` 同时驻留 `a[k, m]` 和它的累加器；
 - 激活整个 `n` 循环不动，权重逐拍流过，每个 `(k, n)` 只读一次；
@@ -390,16 +278,10 @@ filter 逐拍流过，因此 `B_K` 就是阵列高度，不需要按 SRAM 预算
 广播发生在 `broadcast` 那一行：`x_tile[kk]` 是一个标量，要同时进入 `B_M`
 条乘加通道，信号流是「1 → `B_M`」的扇出，硬件上是一条广播总线或组播 NoC。
 
-```d2
-lanes: "MAC 通道 1×B_M：每 lane 驻留一个 acc" {
-  grid-rows: 1
-  grid-columns: 4
-  l0: "lane 0\nacc[0]"
-  l1: "lane 1\nacc[1]"
-  l2: "…\n…"
-  l3: "lane B_M-1\nacc[B_M-1]"
-}
-```
+<figure class="fig">
+  <img class="fig-light" src="../assets/df-lanes.svg" alt="一条广播总线喂 B_M 条 MAC 通道：每条 lane 驻留一个 acc，lane 之间不交换数据">
+  <img class="fig-dark" src="../assets/df-lanes-dark.svg" alt="一条广播总线喂 B_M 条 MAC 通道：每条 lane 驻留一个 acc，lane 之间不交换数据">
+</figure>
 
 - 一条 lane 就是一个 MAC 通道，每拍只做一次乘加；
 - `x_tile[kk]` 是标量，`w[j][kk]` 每 lane 各一份，`acc[j]` 在本 lane 内累加；
@@ -412,24 +294,10 @@ $$
 口径展开到端口后，广播总线是一个 `1 → B_M` 的组播：一行是总线端口，一行是
 MAC 通道，一行是累加器，三者按列对齐。
 
-```d2
-fan: "广播 3×B_M：总线端口 / MAC lane / acc，按列对齐" {
-  grid-rows: 3
-  grid-columns: 4
-  b0: "总线端口 p0"
-  b1: "总线端口 p1"
-  b2: "…"
-  b3: "总线端口 p{B_M-1}"
-  l0: "MAC lane 0"
-  l1: "MAC lane 1"
-  l2: "…"
-  l3: "MAC lane B_M-1"
-  a0: "acc[0]"
-  a1: "acc[1]"
-  a2: "…"
-  a3: "acc[B_M-1]"
-}
-```
+<figure class="fig">
+  <img class="fig-light" src="../assets/df-fan.svg" alt="广播的端口展开：总线端口、MAC lane、累加器三行按列对齐，1 份数据扇出到 B_M 个端口">
+  <img class="fig-dark" src="../assets/df-fan-dark.svg" alt="广播的端口展开：总线端口、MAC lane、累加器三行按列对齐，1 份数据扇出到 B_M 个端口">
+</figure>
 
 - 三行按列对齐：第 j 列是「总线端口 → MAC lane → 累加器」这一条通道；
 - 总线上只有 1 份数据，扇出到 `B_M` 个端口，写带宽不随 `B_M` 增长；
@@ -446,21 +314,10 @@ $$
 权重在 `m` 循环开始时取一次并固定在每个 PE 内，激活沿行广播，累加器原地累加。
 阵列行方向沿 `K`、列方向沿 `N`：
 
-```d2
-wsos: "WS-OS 阵列 3×3：每格驻留 w[k,n] + acc" {
-  grid-rows: 3
-  grid-columns: 3
-  p00: "w[0,0]·acc"
-  p01: "w[0,1]·acc"
-  p02: "w[0,2]·acc"
-  p10: "w[1,0]·acc"
-  p11: "w[1,1]·acc"
-  p12: "w[1,2]·acc"
-  p20: "w[2,0]·acc"
-  p21: "w[2,1]·acc"
-  p22: "w[2,2]·acc"
-}
-```
+<figure class="fig">
+  <img class="fig-light" src="../assets/df-wsos.svg" alt="WS-OS 的 3×3 阵列：行沿 K、列沿 N，每格同时驻留权重 w[k,n] 与累加器 acc，激活沿行广播">
+  <img class="fig-dark" src="../assets/df-wsos-dark.svg" alt="WS-OS 的 3×3 阵列：行沿 K、列沿 N，每格同时驻留权重 w[k,n] 与累加器 acc，激活沿行广播">
+</figure>
 
 - 行方向是 `K`、列方向是 `N`，格子 `(k, n)` 同时驻留 `w[k, n]` 与累加器；
 - 权重在 `m` 循环开始时取一次，`m` 内循环中不动，激活逐拍流入；
