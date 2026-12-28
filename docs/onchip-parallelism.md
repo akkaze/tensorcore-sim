@@ -72,13 +72,15 @@ $N_b$ 个 bank 各取一个字并行喂阵列，算完再按多 bank 写回、�
 bank 供数、阵列乘加互不等待，下图把它们放进同一颗芯片里，标出各自的并行单元数：
 
 <figure class="fig">
-  <img class="fig-light" src="../assets/mem-tiers.svg" alt="三层共存：片外 N_ch 个通道各带一个控制器，片上 N_b 个 bank 各 W_b 字节 × P_p 端口，H×W 个 PE 组成的阵列；通道与 bank 两级各自取模，数量不必相等">
-  <img class="fig-dark" src="../assets/mem-tiers-dark.svg" alt="三层共存：片外 N_ch 个通道各带一个控制器，片上 N_b 个 bank 各 W_b 字节 × P_p 端口，H×W 个 PE 组成的阵列；通道与 bank 两级各自取模，数量不必相等">
+  <img class="fig-light" src="../assets/mem-tiers.svg" alt="三层共存：片外 N_ch 个通道各带一个控制器，片上 N_b 个 bank 各 W_b 字节 × P_p 端口、每个 bank 各出一条读写通道并行接到 H×W 的 PE 阵列；通道与 bank 两级各自取模，数量不必相等">
+  <img class="fig-dark" src="../assets/mem-tiers-dark.svg" alt="三层共存：片外 N_ch 个通道各带一个控制器，片上 N_b 个 bank 各 W_b 字节 × P_p 端口、每个 bank 各出一条读写通道并行接到 H×W 的 PE 阵列；通道与 bank 两级各自取模，数量不必相等">
 </figure>
 
 - 每一层的并行单元数来自不同旋钮：通道数 $N_{ch}$ 是 `--dram-channels`，bank 数 $N_b$、
   字宽 $W_b$、端口数 $P_p$ 是三个 `--sram-*`，阵列的 $H\times W$ 是阵列配置；图上画出的
   8 个 bank 与 4 个通道只是示意。
+- 多个 bank 同周期并行：每个 bank 各出一条读写通道接到阵列（图示 8 条），一拍各取 1 字，
+  写回走同一组通道；$B_{sram}$ 里的 $N_b$ 就是这排通道的条数，条数不够阵列就得摊成多拍。
 - bank 与通道之间只有地址映射：$\mathrm{bank}(a)$ 对 $N_b$ 取模，$\mathrm{ch}(a)$ 对
   $N_{ch}$ 取模，两个数量之间没有等式（映射式见第 4 节）。
 - 两级的粒度差一档：片外按 64 B 事务搬，片上按 $W_b$ 取；$W_b$ 整除 $B_{tx}$ 时一条 line
