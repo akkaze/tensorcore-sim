@@ -12,16 +12,18 @@ from __future__ import annotations
 import sys
 
 from drawsvg_layout import Sheet
+from svg_math import MathKit
 
 W = 720
 X0, CW, GAP = 52, 148, 12
 N = 4
 
 
-def draw(theme: str) -> Sheet:
-    s = Sheet(W, 352, theme=theme,
+def draw(theme: str, kit: MathKit) -> Sheet:
+    s = Sheet(W, 352, theme=theme, math=kit,
               title="对角波前落 bank：一拍四列，四个通道",
-              subtitle="列 g 读 token t−g；错相之后同一拍的四个字落在四个不同 bank，各取一行")
+              subtitle=r"列 $g$ 读 token $t-g$；错相之后同一拍的四个字落在四个不同 bank，"
+                       r"各取一行")
     t = s.t
     y = s.y0
 
@@ -30,7 +32,7 @@ def draw(theme: str) -> Sheet:
             "第 t 拍的对角波前（--layout skewed）", dash="5 4")
     for i in range(N):
         cx = X0 + i * (CW + GAP)
-        token = "t" if i == 0 else f"t-{i}"
+        token = r"$t$" if i == 0 else rf"$t-{i}$"
         s.block(cx, y + 30, CW, 36, f"列 {i}", f"读 token {token}", fill=t.array,
                 size=11.5, sub_size=9.5)
 
@@ -42,21 +44,26 @@ def draw(theme: str) -> Sheet:
 
     # ---- 第二行：逻辑通道 ----
     s.frame(X0 - 12, y + 118, CW * N + GAP * (N - 1) + 24, 78,
-            "逻辑通道：N_b 个 bank，每拍各取一行", dash="5 4")
+            r"逻辑通道：$N_b$ 个 bank，每拍各取一行", dash="5 4")
     for i in range(N):
         cx = X0 + i * (CW + GAP)
         s.block(cx, y + 148, CW, 36, f"bank {i}", "", fill=t.mem, size=11.5)
 
     # ---- 页尾：对齐条件 ----
-    s.label(X0 - 12, y + 210, "一条列组占一个字，所以 τ·b = W_b 时同一拍的列组正好铺满四个 bank；", 10.5,
-            t.muted, anchor="start")
-    s.label(X0 - 12, y + 226, "τ·b 不是 W_b 的整数倍时两列会撞进同一通道，γ > 1，冲突系数按 gcd 计算。", 10.5,
-            t.muted, anchor="start")
+    s.label(X0 - 12, y + 210,
+            r"一条列组占一个字，所以 $\tau\cdot b = W_b$ 时同一拍的列组正好铺满四个 bank；",
+            10.5, t.muted, anchor="start")
+    s.label(X0 - 12, y + 226,
+            r"$\tau\cdot b$ 不是 $W_b$ 的整数倍时两列会撞进同一通道，$\gamma > 1$，"
+            r"冲突系数按 $\gcd$ 计算。", 10.5, t.muted, anchor="start")
     return s
 
 
 if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else "wave-bank-map.svg"
     theme = "dark" if "--dark" in sys.argv else "light"
-    draw(theme).save(out)
+    kit = MathKit()
+    draw(theme, kit)
+    kit.build()
+    draw(theme, kit).save(out)
     print("ok", out)

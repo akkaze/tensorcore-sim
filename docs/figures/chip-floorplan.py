@@ -16,14 +16,15 @@ from __future__ import annotations
 import sys
 
 from drawsvg_layout import Sheet, banks
+from svg_math import MathKit
 
 W = 720
 CLU_W, CLU_H = 180, 132
 DIE = (22, 700)          # 芯片左右边界
 
 
-def draw(theme: str) -> Sheet:
-    s = Sheet(W, 650, theme=theme,
+def draw(theme: str, kit: MathKit) -> Sheet:
+    s = Sheet(W, 650, theme=theme, math=kit,
               title="一颗芯片的版图：旋钮落在哪一层",
               subtitle="四个集群各带阵列与 bank 条，共享片上互连和 DDR 控制器，跨出焊盘才是 DRAM")
     t = s.t
@@ -37,10 +38,10 @@ def draw(theme: str) -> Sheet:
         cy = y + 30 + (i // 2) * 150
         s.block(cx, cy, CLU_W, CLU_H, "", fill=t.panel)
         s.label(cx + 9, cy + 7, f"集群 {i}", 11, t.muted, anchor="start")
-        s.block(cx + 9, cy + 24, CLU_W - 18, 52, "阵列", "每拍 H·W 次 MAC",
+        s.block(cx + 9, cy + 24, CLU_W - 18, 52, "阵列", r"每拍 $H \cdot W$ 次 MAC",
                 fill=t.array, size=12)
         banks(s, cx + 9, cy + 84, CLU_W - 18, 15, 6)
-        s.label(cx + 9, cy + 104, "SRAM bank ×N_b", 10, t.muted, anchor="start")
+        s.label(cx + 9, cy + 104, r"SRAM bank $\times N_b$", 10, t.muted, anchor="start")
 
     # 片上互连：横条，把各集群的 bank 条接起来
     s.block(DIE[0] + 16, y + 330, 374, 36, "片上互连：bank ↔ 阵列，每拍一个 64 B 行",
@@ -48,7 +49,7 @@ def draw(theme: str) -> Sheet:
 
     # ---- 接口 ----
     s.block(430, y + 30, 244, 58, "External 前端", "未命中判断、请求排队")
-    s.block(430, y + 108, 244, 58, "GenericDDR 控制器 ×N_ch", "通道绑定 / 交错")
+    s.block(430, y + 108, 244, 58, r"GenericDDR 控制器 $\times N_{ch}$", "通道绑定 / 交错")
     s.block(430, y + 186, 244, 44, "PHY 与焊盘", "", fill=t.mem)
 
     # 集群 → 互连（画一条，其余用省略说明）
@@ -67,11 +68,11 @@ def draw(theme: str) -> Sheet:
         s.block(40 + i * 166, y + 440, 150, 62, f"DRAM 通道 {i}", "DDR4 / DDR5 / HBM",
                 fill=t.panel, size=11.5, sub_size=9.5)
     s.bus([(552, y + 230), (552, y + 380), (612, y + 380), (612, y + 440)],
-          label="B_ch B/拍", size=10.5, label_at=(600, y + 400))
+          label=r"$B_{ch}$ B/拍", size=10.5, label_at=(584, y + 405))
 
     s.label(22, y + 534, "旋钮：--clusters 定集群数，--sram-banks / --sram-bank-width 定每条 bank 条，", 11,
             t.muted, anchor="start")
-    s.label(22, y + 552, "--dram-channels 定 N_ch，--datapath 定每个元素占几条线。", 11,
+    s.label(22, y + 552, r"--dram-channels 定 $N_{ch}$，--datapath 定每个元素占几条线。", 11,
             t.muted, anchor="start")
     return s
 
@@ -79,5 +80,8 @@ def draw(theme: str) -> Sheet:
 if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else "chip-floorplan.svg"
     theme = "dark" if "--dark" in sys.argv else "light"
-    draw(theme).save(out)
+    kit = MathKit()
+    draw(theme, kit)
+    kit.build()
+    draw(theme, kit).save(out)
     print("ok", out)

@@ -19,6 +19,7 @@ import sys
 import drawsvg as dw
 
 from drawsvg_layout import Sheet, banks
+from svg_math import MathKit
 
 W = 720
 H = 320
@@ -28,19 +29,20 @@ BANK_W = 54      # 每个 bank 方块宽
 BANK_H = 26
 
 
-def draw(theme: str) -> Sheet:
-    s = Sheet(W, H, theme=theme,
-              title="一拍 8 个地址在 8 个 bank 上的落位：步长决定 γ",
-              subtitle="N_b = 8、W_b = 16 B；访问是等步长地址 a_k = a_0 + kσ，m = σ/W_b；"
-                       "同格里多个点表示这些访问要在同一 bank 上串行")
+def draw(theme: str, kit: MathKit) -> Sheet:
+    s = Sheet(W, H, theme=theme, math=kit,
+              title=r"一拍 8 个地址在 8 个 bank 上的落位：步长决定 $\gamma$",
+              subtitle=r"$N_b = 8$、$W_b = 16\ \mathrm{B}$；访问是等步长地址 "
+                       r"$a_k = a_0 + k\sigma$，$m = \sigma/W_b$；"
+                       r"同格里多个点表示这些访问要在同一 bank 上串行")
     t = s.t
     x_banks = 176
     w_banks = NB * BANK_W + (NB - 1) * 2
 
     cases = [
-        ("σ = 16 B", "m = 1，8 个 bank 各一个", 1, "γ = 1"),
-        ("σ = 32 B", "m = 2，每个 bank 两个", 2, "γ = 2"),
-        ("σ = 512 B", "m = 32，全挤在 b0", 32, f"γ = {P}"),
+        (r"$\sigma = 16\ \mathrm{B}$", r"$m = 1$，8 个 bank 各一个", 1, r"$\gamma = 1$"),
+        (r"$\sigma = 32\ \mathrm{B}$", r"$m = 2$，每个 bank 两个", 2, r"$\gamma = 2$"),
+        (r"$\sigma = 512\ \mathrm{B}$", r"$m = 32$，全挤在 b0", 32, rf"$\gamma = {P}$"),
     ]
 
     for i, (sig, sub, m, gamma) in enumerate(cases):
@@ -72,8 +74,9 @@ def draw(theme: str) -> Sheet:
                 s.label(cx, y + BANK_H + 6, f"b{b}", 9.5, t.muted)
 
     s.label(s.pad, H - 34,
-            "bank(a) = floor(a/W_b) mod N_b；m = σ/W_b；N_touched = N_b / gcd(m, N_b)；"
-            "γ = max(1, ceil(P / N_touched))",
+            r"$\mathrm{bank}(a) = \lfloor a/W_b\rfloor \bmod N_b$；$m = \sigma/W_b$；"
+            r"$N_{\mathrm{touched}} = N_b/\gcd(m, N_b)$；"
+            r"$\gamma = \max(1, \lceil P/N_{\mathrm{touched}}\rceil)$",
             10.5, t.muted, anchor="start")
     return s
 
@@ -82,7 +85,11 @@ def main() -> None:
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     dark = "--dark" in sys.argv
     out = args[0] if args else "sram-bank-layout.svg"
-    draw("dark" if dark else "light").save(out)
+    theme = "dark" if dark else "light"
+    kit = MathKit()
+    draw(theme, kit)
+    kit.build()
+    draw(theme, kit).save(out)
     print("ok", out)
 
 
