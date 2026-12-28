@@ -56,6 +56,7 @@ extra_javascript:
 # Keep d2 diagrams at the size they were drawn at instead of the column width.
 hooks:
   - hooks/d2_size.py
+  - hooks/export_sources.py
 
 nav:
   - 总览: index.md
@@ -75,3 +76,4 @@ nav:
   - 结果与实现:
       - 结果: results.md
       - 设计: design.md
+  - 图源与复现: sources.md

@@ -1,0 +1,82 @@
+# 图源与复现
+
+> 每一张图都能从页面上读到的数字一路对回生成它的文件。Typst（`.typ`）与 drawsvg（`.py`）
+> 的源码放在 `docs/figures/` 里，构建时会原样发布到站点的 `figures/` 目录，下面直接给链接；
+> 写在正文里的 d2 代码没有独立文件，由构建钩子导出成每页一份的文本，同样可以下载。
+
+图的产物都在 `assets/` 下，浅色版 `<name>.svg` 与深色版 `<name>-dark.svg` 成对出现。
+
+## d2：内嵌在正文里的图
+
+d2 代码块直接写在页面里，渲染由 `mkdocs-d2-plugin` 完成（`layout: tala`，浅色 theme 5、
+深色 theme 200，`pad: 20`）。构建时 `hooks/export_sources.py` 会把每页的块顺序导出成一份
+文本文件，块与块之间用 `# ===== 第 n 张（d2）=====` 分开——同一页的多张图会复用节点名，
+合成一个 `.d2` 文件是编译不过的。
+
+| 页面 | 内嵌图示源码（构建时导出） |
+|------|--------------|
+| 总览 | <a href="../figures/inline-index.txt">inline-index.txt</a> |
+| 命令行 | <a href="../figures/inline-cli.txt">inline-cli.txt</a> |
+| Rust API | <a href="../figures/inline-api.txt">inline-api.txt</a> |
+| 设计 | <a href="../figures/inline-design.txt">inline-design.txt</a> |
+| 数据流与架构模板 | <a href="../figures/inline-dataflows.txt">inline-dataflows.txt</a> |
+| 片上并行与张量布局 | <a href="../figures/inline-onchip-parallelism.txt">inline-onchip-parallelism.txt</a> |
+| 多通道并行与张量布局（片外） | <a href="../figures/inline-memory-parallelism.txt">inline-memory-parallelism.txt</a> |
+
+## Typst：结构图与结果曲线
+
+结构图与曲线图共用一个底座：`arch-kit.typ`（框、线、树的图元）与 `chart-kit.typ`
+（配色、页面、缩放），它们本身不出图，被下面的文件 `#import`。
+
+```bash
+typst compile docs/figures/<name>.typ docs/assets/<name>.svg -f svg
+typst compile --input dark=1 docs/figures/<name>.typ docs/assets/<name>-dark.svg -f svg
+```
+
+| 图源 | 产物 | 内容 |
+|------|------|------|
+| [pe-datapath.typ](figures/pe-datapath.typ) | `pe-datapath` | 混合精度 PE 的数据通路 |
+| [mx-pe.typ](figures/mx-pe.typ) · [mx-array.typ](figures/mx-array.typ) | `mx-pe` / `mx-array` | MX 点积单元与阵列层 |
+| [systolic-pe](figures/systolic-pe.typ) · [outer-array.typ](figures/outer-array.typ) | `systolic-pe` / `outer-array` | 脉动与外积的阵列层 |
+| [cluster-split.typ](figures/cluster-split.typ) | `cluster-split` | 集群切分与 partial 归约 |
+| [startup-pipeline.typ](figures/startup-pipeline.typ) | `startup-pipeline` | 三族换 tile 的流水线占用 |
+| [family-layers.typ](figures/family-layers.typ) | `family-layers` | family / variant 两层卡片 |
+| [addr-slice.typ](figures/addr-slice.typ) | `addr-slice` | 地址位切分与通道译码 |
+| [arch-diff.typ](figures/arch-diff.typ) | `arch-diff` | 三族差异对照（含窄屏版） |
+| [arch-cycles.typ](figures/arch-cycles.typ) · [arch-throughput.typ](figures/arch-throughput.typ) · [arch-smallk.typ](figures/arch-smallk.typ) | `arch-*` | 周期构成、吞吐与启动代价 |
+| [roofline.typ](figures/roofline.typ) · [roofline-ridge.typ](figures/roofline-ridge.typ) | `roofline*` | Roofline 与脊点 |
+| [gemm-scale.typ](figures/gemm-scale.typ) · [decode-batch.typ](figures/decode-batch.typ) · [mtp-sweep.typ](figures/mtp-sweep.typ) | 同名 | 规模、批大小与 MTP 扫描 |
+| [dataflow-bars.typ](figures/dataflow-bars.typ) · [precision-bars.typ](figures/precision-bars.typ) · [elem-format.typ](figures/elem-format.typ) | 同名 | 数据流、精度与元素格式对比 |
+| [cluster-split-cycles.typ](figures/cluster-split-cycles.typ) · [cluster-split-traffic.typ](figures/cluster-split-traffic.typ) · [cluster-scaling.typ](figures/cluster-scaling.typ) | 同名 | 集群切分的周期、流量与缩放曲线 |
+
+## drawsvg：版图与落位
+
+坐标全部手写，浅色/深色共用一份坐标，靠 `--dark` 切换主题。
+
+```bash
+PYTHONPATH=<skill>/scripts python3.10 docs/figures/<name>.py docs/assets/<name>.svg
+PYTHONPATH=<skill>/scripts python3.10 docs/figures/<name>.py docs/assets/<name>-dark.svg --dark
+```
+
+`<skill>` 指 `drawsvg-figures` 技能的 `scripts/` 目录（提供 `drawsvg_layout` 与
+`drawsvg_grid` 两个模块）；模块只负责文字量宽、总线折线与双主题，坐标不参与。
+
+| 图源 | 产物 | 内容 |
+|------|------|------|
+| [chip-floorplan.py](figures/chip-floorplan.py) | `chip-floorplan` | 一颗芯片的版图与旋钮落位 |
+| [sram-bank-layout.py](figures/sram-bank-layout.py) | `sram-bank-layout` | 三种宽度的访问落 bank 与冲突 |
+| [onchip-path.py](figures/onchip-path.py) | `onchip-path` | 片上片外的六级并行单元 |
+| [cluster-split-layout.py](figures/cluster-split-layout.py) | `cluster-split-layout` | 共享带宽与三种切分轴 |
+| [wave-bank-map.py](figures/wave-bank-map.py) | `wave-bank-map` | 对角波前落 bank |
+
+## 构建
+
+本机与 GitHub Actions 都只跑一条命令，钩子会顺带把关：
+
+```bash
+mkdocs build            # 或 mkdocs gh-deploy --force
+```
+
+站点需要 `d2` CLI（Actions 里装的是 v0.12.0）与 `typst` 0.15.x；d2 图在构建时被渲染成
+内联 SVG，Typst 与 drawsvg 的产物是预先提交的 `assets/*.svg`，所以没装 Typst 也能发布，
+只是不能重新出图。
