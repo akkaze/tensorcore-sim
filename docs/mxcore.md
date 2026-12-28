@@ -68,6 +68,34 @@ $$
 `tile_overhead` 默认 0，需要吸收不建模的每 tile 代价时才设成正数；
 `pipe_regs` 是每个 tile 都要重付一次的填充，这一点和脉动阵列的波前不同。
 
+这套「行块驻留 + 权重逐拍流过」的骨架展开就是：
+
+```c
+for (m0 = 0; m0 < M; m0 += R_reuse) {           // 输出 tile 的行块
+    load a_rows[R_reuse][K];                    // 驻留：整个 n 循环内只读一次
+    for (n0 = 0; n0 < N; n0 += N_PE) {          // 输出 tile 的列块
+        float acc[R_reuse][N_PE] = {0};
+        for (i = 0; i < R_pipe; ++i) skip();    // 填充：每个 tile 重付一次
+        int k0 = 0;
+        for (i = 0; i < I; ++i) {               // 有效拍：I = ⌈K·R_reuse / (V·p)⌉
+            load w_beat[V][N_PE] stream;        // 权重逐拍流过，不驻留
+            load sA[V/32], sB[V/32][N_PE];      // E8M0：每 32 元素共享一个缩放
+            for (kk = 0; kk < V; ++kk)          // 一拍覆盖 V·p 个 K 位置
+                for (r = 0; r < R_reuse; ++r)
+                    for (j = 0; j < N_PE; ++j)
+                        acc[r][j] += deq(a_rows[r][k0 + kk], sA)
+                                   * deq(w_beat[kk][j], sB);
+            k0 += V * p;                        // FP4 时 p = 2，一拍吃两个
+        }
+        for (i = 0; i < O_tile; ++i) skip();    // 每 tile 固定开销（默认 0）
+        store C[m0 : m0+R_reuse][n0 : n0+N_PE];
+    }
+}
+```
+
+行块一旦驻留就跨整个 `n` 循环复用，所以 A 的读取量只随 $\lceil M/R_{\text{reuse}}\rceil$ 增长；
+权重每拍重读一遍，这是 MX 与脉动 `ws` 唯一的复用差别。
+
 ## 性能分析
 
 峰值是 $V\cdot N_{PE}\cdot p$：一个 beat 吃进 $p$ 个打包点积，所以同尺寸下 FP4
