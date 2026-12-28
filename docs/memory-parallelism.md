@@ -200,95 +200,10 @@ $$
 以一个 4×4 矩阵、$\tau=2$ 为例（行 = token $r$、列 = 通道 $c$），格内数字是重排后的线性
 地址下标 $\mathrm{permuted\ id}$，可以直接看出三种分块把哪些元素挤到了相邻地址：
 
-```d2
-direction: down
-
-legend: "4×4 矩阵，行 = token r，列 = channel c，τ = 2\n格内数字 = 重排后的线性地址"
-contig: "contiguous：e = r·4 + c" {
-  grid-rows: 4
-  grid-columns: 4
-  c00: "0"
-  c01: "1"
-  c02: "2"
-  c03: "3"
-  c10: "4"
-  c11: "5"
-  c12: "6"
-  c13: "7"
-  c20: "8"
-  c21: "9"
-  c22: "10"
-  c23: "11"
-  c30: "12"
-  c31: "13"
-  c32: "14"
-  c33: "15"
-}
-chan: "channel：(⌊c/τ⌋·4 + r)·τ + c%τ" {
-  grid-rows: 4
-  grid-columns: 4
-  c00: "0"
-  c01: "1"
-  c02: "8"
-  c03: "9"
-  c10: "2"
-  c11: "3"
-  c12: "10"
-  c13: "11"
-  c20: "4"
-  c21: "5"
-  c22: "12"
-  c23: "13"
-  c30: "6"
-  c31: "7"
-  c32: "14"
-  c33: "15"
-}
-tok: "token：(⌊r/τ⌋·4 + c)·τ + r%τ" {
-  grid-rows: 4
-  grid-columns: 4
-  c00: "0"
-  c01: "2"
-  c02: "4"
-  c03: "6"
-  c10: "1"
-  c11: "3"
-  c12: "5"
-  c13: "7"
-  c20: "8"
-  c21: "10"
-  c22: "12"
-  c23: "14"
-  c30: "9"
-  c31: "11"
-  c32: "13"
-  c33: "15"
-}
-skew: "skewed：组 g=⌊c/τ⌋ 的 token 相位 +g" {
-  grid-rows: 4
-  grid-columns: 4
-  c00: "0"
-  c01: "1"
-  c02: "10"
-  c03: "11"
-  c10: "2"
-  c11: "3"
-  c12: "12"
-  c13: "13"
-  c20: "4"
-  c21: "5"
-  c22: "14"
-  c23: "15"
-  c30: "6"
-  c31: "7"
-  c32: "8"
-  c33: "9"
-}
-
-contig -> chan: "按通道分块"
-chan -> tok: "换分块维度"
-tok -> skew: "组 g 相位 +g"
-```
+<figure class="fig">
+  <img class="fig-light" src="../assets/layout-permute.svg" alt="4×4 矩阵、τ=2 的 permuted id：contiguous 相邻 = 左右（同一行）；channel 相邻 = 上下（同一 c 组）；token 相邻 = 左右（同一 r 组）；skewed 同 channel，但每组起点错开 g 行；同色 4 个元素的地址连续">
+  <img class="fig-dark" src="../assets/layout-permute-dark.svg" alt="4×4 矩阵、τ=2 的 permuted id：contiguous 相邻 = 左右（同一行）；channel 相邻 = 上下（同一 c 组）；token 相邻 = 左右（同一 r 组）；skewed 同 channel，但每组起点错开 g 行；同色 4 个元素的地址连续">
+</figure>
 
 三种分块与 `contiguous` 的差别不在通道公式（都还是 $\lfloor a/K\rfloor \bmod N_{ch}$），
 而在**同一拍落到哪些地址**。要判断某个实现该用哪种，先看它的 PE 是按列组读、按行组读，

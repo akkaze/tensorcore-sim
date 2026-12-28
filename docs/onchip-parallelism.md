@@ -94,95 +94,18 @@ $\tau_x=W_b/b_x$，使 tile 填满一个 bank 字；混合精度下各操作数 
 三种地址生成器究竟把哪些元素挪到了相邻地址，用一个 4×4 矩阵、$\tau=2$ 就看得出来
 （行 = token $r$、列 = 通道 $c$，格内数字 = 重排后的线性地址下标 $\mathrm{permuted\ id}$）：
 
-```d2
-direction: down
+<figure class="fig">
+  <img class="fig-light" src="../assets/layout-permute.svg" alt="4×4 矩阵、τ=2 的 permuted id：contiguous 相邻 = 左右（同一行）；channel 相邻 = 上下（同一 c 组）；token 相邻 = 左右（同一 r 组）；skewed 同 channel，但每组起点错开 g 行；同色 4 个元素的地址连续">
+  <img class="fig-dark" src="../assets/layout-permute-dark.svg" alt="4×4 矩阵、τ=2 的 permuted id：contiguous 相邻 = 左右（同一行）；channel 相邻 = 上下（同一 c 组）；token 相邻 = 左右（同一 r 组）；skewed 同 channel，但每组起点错开 g 行；同色 4 个元素的地址连续">
+</figure>
 
-legend: "4×4 矩阵，行 = token r，列 = channel c，τ = 2\n格内数字 = 重排后的线性地址"
-contig: "contiguous：e = r·4 + c" {
-  grid-rows: 4
-  grid-columns: 4
-  c00: "0"
-  c01: "1"
-  c02: "2"
-  c03: "3"
-  c10: "4"
-  c11: "5"
-  c12: "6"
-  c13: "7"
-  c20: "8"
-  c21: "9"
-  c22: "10"
-  c23: "11"
-  c30: "12"
-  c31: "13"
-  c32: "14"
-  c33: "15"
-}
-chan: "channel：(⌊c/τ⌋·4 + r)·τ + c%τ" {
-  grid-rows: 4
-  grid-columns: 4
-  c00: "0"
-  c01: "1"
-  c02: "8"
-  c03: "9"
-  c10: "2"
-  c11: "3"
-  c12: "10"
-  c13: "11"
-  c20: "4"
-  c21: "5"
-  c22: "12"
-  c23: "13"
-  c30: "6"
-  c31: "7"
-  c32: "14"
-  c33: "15"
-}
-tok: "token：(⌊r/τ⌋·4 + c)·τ + r%τ" {
-  grid-rows: 4
-  grid-columns: 4
-  c00: "0"
-  c01: "2"
-  c02: "4"
-  c03: "6"
-  c10: "1"
-  c11: "3"
-  c12: "5"
-  c13: "7"
-  c20: "8"
-  c21: "10"
-  c22: "12"
-  c23: "14"
-  c30: "9"
-  c31: "11"
-  c32: "13"
-  c33: "15"
-}
-skew: "skewed：组 g=⌊c/τ⌋ 的 token 相位 +g" {
-  grid-rows: 4
-  grid-columns: 4
-  c00: "0"
-  c01: "1"
-  c02: "10"
-  c03: "11"
-  c10: "2"
-  c11: "3"
-  c12: "12"
-  c13: "13"
-  c20: "4"
-  c21: "5"
-  c22: "14"
-  c23: "15"
-  c30: "6"
-  c31: "7"
-  c32: "8"
-  c33: "9"
-}
+四张格子是同一个矩阵的四种排法，读法是「先看颜色、再看数字」：
 
-contig -> chan: "按通道分块"
-chan -> tok: "换分块维度"
-tok -> skew: "组 g 相位 +g"
-```
+- 同色的 4 个格子是同一段相邻地址，颜色块从横条变成竖条，就说明相邻关系从行翻到了列。
+- `skewed` 与 `channel` 同构，只是组 $g$ 的 token 起点错开 $g$ 行：所以第二组的同色带在组顶
+  绕回——`8`、`9` 落在组底，`10`、`11` 落在组顶。
+- 三种分块都没有改「地址落到哪个 bank / 通道」的规则，改的只是同一拍读的元素在地址上挨不
+  挨着；所以收益体现在冲突周期上，不体现在总流量上。
 
 ## 3 集群：切哪个维度
 
