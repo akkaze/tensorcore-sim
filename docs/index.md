@@ -23,7 +23,7 @@ acc: tensorcore-sim {
   style.stroke: "#fbbf24"
   direction: right
 
-  tiler: Family 调度
+  tiler: family 调度：切 tile、发 demand
   array: systolic / MX / outer {
     shape: hexagon
     style.fill: transparent
@@ -55,6 +55,25 @@ acc.sram -> dram.fe: 未命中请求
 dram.dev -> acc.sram: 完成回填
 acc.array -> host: Stats
 ```
+
+## 上图怎么读
+
+一次仿真调用只经过三层，向下的箭头是请求的去向，右下角那条 `Stats` 是结果的出口：
+
+- **主机 / 框架**：给出形状——`M/N/K` 的 GEMM，或 Conv2D 经 im2col 转成的等效 GEMM；阵列尺寸、
+  SRAM 容量、数据通路、带宽这些模板参数也在这一层定下。
+- **family 调度**（图里的 `tiler`）：**family 就是「阵列结构」这一层的选择**。本仓库有三族——
+  `systolic`（脉动阵列）、`mxcore`（MX 微缩放核）、`outer`（广播式外积），图里那个六边形即三选一；
+  选定族之后，族内部的调度差异才叫 **variant**（脉动阵列的 `ws` / `os` / `is` / `ws-os` / `as-os` 都是
+  variant，不是并列的第四、第五种架构）。调度器把 GEMM 沿 K 切 tile、沿 M/N 分 fold，再**逐拍**向
+  阵列发 demand，所以它画在阵列外面——三族共用这一层。
+- **片上缓冲（LRU）**：demand 先查 SRAM，命中只花片上拍数；缺失才把请求发出去，命中 / 缺失都记进统计。
+- **Ramulator 2.1**：缺失请求从 External 前端进 GenericDDR 控制器，再按 DDR4 / DDR5 / HBM 的时序决定
+  第几拍返回；数据回填 SRAM 之后计算继续推进。
+- **Stats**：仿真结束一次性给出拍数、命中率、DRAM 流量、利用率与吞吐。「一次调用出结果」就是这么来的——
+  内存时序不是事后估算，而是在仿真循环里按拍推进。
+
+族的定义、参数归属（哪些旋钮只属于哪一族）与三族差异见[三种架构总览](implementations.md)。
 
 ## 阅读路径
 

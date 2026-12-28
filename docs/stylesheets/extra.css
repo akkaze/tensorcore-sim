@@ -107,8 +107,8 @@
 /* ─────────────────────────────────────────────────────────────────────────
  * Read the Docs 外观
  *
- * 结构与 Material 一致（左章节树 + 中正文 + 右页内目录），只换视觉：深色侧栏、
- * 白底正文、RTD 蓝链接、带边框的代码块与表格、面包屑与上一页/下一页。
+ * 结构与 Material 一致（左章节树 + 中正文 + 右页内目录），只换视觉：侧栏（白天蓝、
+ * 深色模式近黑）、白底正文、RTD 蓝链接、带边框的代码块与表格、面包屑与上一页/下一页。
  * 深色模式（slate）保留，同一批变量另给一套值，图仍是浅/深两版按配色切换。
  * 字体不引 Google Fonts（中文读者经常取不到），用系统栈。
  * ──────────────────────────────────────────────────────────────────────── */
@@ -119,13 +119,20 @@
   --rtd-code-bg: #f8f8f8;
   --rtd-inline-fg: #e74c3c;
   --rtd-heading: #2c3e50;
-  --rtd-sidebar-bg: #343131;
-  --rtd-sidebar-fg: #d6d3d1;
-  --rtd-sidebar-active: #4e4a4a;
+  --rtd-sidebar-bg: #2a6f97;
+  --rtd-sidebar-fg: #eef5fa;
+  --rtd-sidebar-active: #1b4f6e;
+  --rtd-sidebar-accent: #9ed3f2;
   --rtd-table-head: #f3f6f6;
 }
 
 [data-md-color-scheme="default"] {
+  /* 白天：侧栏是蓝底白字（#2a6f97 与正文白底的对比度约 5:1），
+     与顶栏、链接的 RTD 蓝同色系；深色模式仍是近黑。 */
+  --rtd-sidebar-bg: #2a6f97;
+  --rtd-sidebar-fg: #eef5fa;
+  --rtd-sidebar-active: #1b4f6e;
+  --rtd-sidebar-accent: #9ed3f2;
   --md-default-bg-color: #ffffff;
   --md-typeset-color: #404040;
   --md-default-fg-color: #404040;
@@ -146,6 +153,7 @@
   --rtd-sidebar-bg: #1f2022;
   --rtd-sidebar-fg: #c8ccd2;
   --rtd-sidebar-active: #33383e;
+  --rtd-sidebar-accent: #4aa3d9;
   --rtd-table-head: #262c33;
   --md-typeset-a-color: var(--rtd-blue);
   --md-accent-fg-color: #8cc7ee;
@@ -237,9 +245,9 @@
   color: var(--md-default-fg-color--light);
 }
 
-/* 左侧章节树：深底浅字，当前项白字 + 左侧蓝条。
+/* 左侧章节树：白天 RTD 蓝、深色模式近黑，同为浅字，当前项白字 + 左侧亮条。
  * 在子树里重设 --md-typeset-a-color / --md-accent-fg-color，Material 给
- * 链接与当前项用的蓝色就不会漏到这个深色底上（浅蓝压在深灰上几乎看不清）。
+ * 链接与当前项用的蓝色就不会漏到这个底色上（蓝压在蓝上几乎看不清）。
  *
  * 背景为什么必须这么写：主题的 .md-sidebar--primary 自己写了
  * background-color: var(--md-default-bg-color)（白天是纯白），而桌面端
@@ -261,17 +269,17 @@
 }
 
 [data-md-color-scheme] .md-sidebar--primary {
-  --md-typeset-a-color: #e9e6e3;
+  --md-typeset-a-color: var(--rtd-sidebar-fg);
   --md-accent-fg-color: #ffffff;
-  --md-default-fg-color: #e9e6e3;
-  --md-default-fg-color--light: #cfcac7;
-  color: #e9e6e3;
+  --md-default-fg-color: var(--rtd-sidebar-fg);
+  --md-default-fg-color--light: var(--rtd-sidebar-fg);
+  color: var(--rtd-sidebar-fg);
 }
 
 [data-md-color-scheme] .md-sidebar--primary .md-nav__link,
 [data-md-color-scheme] .md-sidebar--primary .md-nav__title,
 [data-md-color-scheme] .md-sidebar--primary .md-nav__icon {
-  color: #e9e6e3;
+  color: var(--rtd-sidebar-fg);
   opacity: 1;
 }
 
@@ -292,7 +300,7 @@
 [data-md-color-scheme] .md-sidebar--primary .md-nav__item .md-nav__link--active {
   color: #ffffff;
   background-color: var(--rtd-sidebar-active);
-  border-left: 3px solid #4aa3d9;
+  border-left: 3px solid var(--rtd-sidebar-accent);
   opacity: 1;
 }
 
