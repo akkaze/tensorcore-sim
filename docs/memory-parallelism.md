@@ -49,21 +49,21 @@ tensorcore gemm --m 128 --n 2048 --k 2048 --height 32 --width 32 \
 ```d2
 direction: down
 
-elem: "元素 id e\n（Operands::gemm 稠密编号）"
+elem: "元素 id e\n（按操作数稠密编号）"
 line: "行号\nL(e) = ⌊e·b_e / B_tx⌋"
-burst: "一次 burst\n连续 L 条\n（engine::alloc 顺序分配）"
+burst: "一次 burst\n连续 L 条\n（顺序分配）"
 ch: "通道\nch = ⌊a / K⌋ mod N_ch"
 dram: "通道内地址\na′ = ⌊a /(K·N_ch)⌋·K + (a mod K)"
 
 elem -> line -> burst -> ch -> dram
 ```
 
-- **元素 → 行**：`Operands::gemm` 给每个操作数一个稠密 id，`touch()` 用
+- **元素 → 行**：每个操作数按稠密 id 编号，命中判断用
   $L(e)=\lfloor e\,b_e/B_{tx}\rfloor$ 折算成行号，$b_e$ 是该操作数的元素位宽（由
   datapath 决定），一条行就是一个 DRAM 事务。
-- **行 → 物理地址**：`engine` 用 bump allocator 顺序分配，每次 miss 拿到一段**连续**
-  的地址区间，长度正好是缺失行数 × $B_{tx}$。
-- **地址 → 通道**：`CacheLineInterleave` 按 $K$ 字节切片做轮转，$K=B_{tx}2^{i}$，
+- **行 → 物理地址**：片外地址按顺序分配，每次 miss 拿到一段**连续**的地址区间，
+  长度正好是缺失行数 × $B_{tx}$。
+- **地址 → 通道**：按 $K$ 字节切片在通道间轮转，$K=B_{tx}2^{i}$，
   $i$ 就是 YAML 里的 `interleave_bits`；通道内地址把通道位从中间挖掉再拼回去。
 
 一次事务的字节数由 DRAM 标准决定：
@@ -87,8 +87,8 @@ DDR4 的预取长度 $S_{pf}=8$、通道位宽 $W_{ch}=64$ bit，所以一个事
 的规则图案，$K$ 既是块长也是轮转周期。
 
 <figure class="fig">
-  <img class="fig-light" src="../assets/interleave-strip.svg" alt="CacheLineInterleave：16 条 64 B 的 line 排成一条地址带，格内数字与底色都是它落进的通道。i=0、K=64 B 时通道号逐格 0,1,2,3 轮转，一圈 = K·N_ch = 256 B；i=2、K=256 B 时 4 条 line 一段、成块换通道，一圈 = 1 KiB">
-  <img class="fig-dark" src="../assets/interleave-strip-dark.svg" alt="CacheLineInterleave：16 条 64 B 的 line 排成一条地址带，格内数字与底色都是它落进的通道。i=0、K=64 B 时通道号逐格 0,1,2,3 轮转，一圈 = K·N_ch = 256 B；i=2、K=256 B 时 4 条 line 一段、成块换通道，一圈 = 1 KiB">
+  <img class="fig-light" src="../assets/interleave-strip.svg" alt="按行轮转的交错：16 条 64 B 的 line 排成一条地址带，格内数字与底色都是它落进的通道。i=0、K=64 B 时通道号逐格 0,1,2,3 轮转，一圈 = K·N_ch = 256 B；i=2、K=256 B 时 4 条 line 一段、成块换通道，一圈 = 1 KiB">
+  <img class="fig-dark" src="../assets/interleave-strip-dark.svg" alt="按行轮转的交错：16 条 64 B 的 line 排成一条地址带，格内数字与底色都是它落进的通道。i=0、K=64 B 时通道号逐格 0,1,2,3 轮转，一圈 = K·N_ch = 256 B；i=2、K=256 B 时 4 条 line 一段、成块换通道，一圈 = 1 KiB">
 </figure>
 
 $K$ 小（$i=0$，$K=B_{tx}$）时同通道的连续块短，很快轮转到下一个通道，一拍更容易摊到多个
@@ -111,7 +111,7 @@ $N_{ch}$ 条 line 依次落进 $N_{ch}$ 个控制器。所以它不是单控制�
 </figure>
 
 两行对照着看：位段位置一样，变的那三位不一样。这不是巧合——slab 宽就是
-$K=B_{tx}2^{i}$，所以 $c=\lfloor a/slab\rfloor \bmod N_{ch}$ 和 `CacheLineInterleave` 的
+$K=B_{tx}2^{i}$，所以 $c=\lfloor a/slab\rfloor \bmod N_{ch}$ 和按行轮转交错的
 $ch$ 是同一位段上的同一次运算，**两条路共用一个解码函数**，差别只在谁决定这三位：
 interleave 是地址先分配、通道号被算出来；layout 是通道先定、地址必须落进那个通道的 slab，
 所以同一组的 line 在地址上可以不连续。
@@ -351,7 +351,7 @@ tensorcore gemm --m 128 --n 2048 --k 2048 --height 32 --width 32 \
   --dram-channels 16 --sram-banks 8 --sram-bank-width 16 --layout skewed
 ```
 
-`controllers` 数量必须与 `CacheLineInterleave` 要求的 2 的幂一致（CLI 会直接拒绝非 2 的幂），
+`controllers` 数量必须是 2 的幂（交错按地址位取模，CLI 会直接拒绝非 2 的幂），
 且每个控制器的 `dram.count` 里第一维就是通道数，复制列表即等价于复制通道。
 
 ## 9 局限

@@ -53,12 +53,12 @@ dram: Ramulator 2.1 {
 host.wl -> acc.tiler: 形状参数
 acc.sram -> dram.fe: 未命中请求
 dram.dev -> acc.sram: 完成回填
-acc.array -> host: Stats
+acc.array -> host: 统计结果
 ```
 
 ## 上图怎么读
 
-一次仿真调用只经过三层，向下的箭头是请求的去向，右下角那条 `Stats` 是结果的出口：
+一次仿真调用只经过三层，向下的箭头是请求的去向，右下角那条「统计结果」是结果的出口：
 
 - **主机 / 框架**：给出形状——`M/N/K` 的 GEMM，或 Conv2D 经 im2col 转成的等效 GEMM；阵列尺寸、
   SRAM 容量、数据通路、带宽这些模板参数也在这一层定下。

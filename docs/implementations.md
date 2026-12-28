@@ -25,9 +25,8 @@
 
 **元素格式不在这个分层里**：`--mx-format` / `--block-size` / `--no-quantize`
 描述的是操作数的元素格式与共享缩放，属于 datapath 与 memory，三族通用。MX 格式
-不是第三族，脉动阵列和广播外积一样能跑 fp4；三族只是按
-`MemoryConfig::widths()` 的线宽去算 cache line 占用与 DRAM 流量。细节见
-[数据通路与混合精度](datapath.md)。
+不是第三族，脉动阵列和广播外积一样能跑 fp4；三族只是按配置里的内存线宽去算 cache
+line 占用与 DRAM 流量。细节见 [数据通路与混合精度](datapath.md)。
 
 ```bash
 tensorcore gemm --m 128 --n 128 --k 128 --mx-format fp4 --impl mxcore

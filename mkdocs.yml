@@ -83,4 +83,5 @@ nav:
   - 结果与实现:
       - 结果: results.md
       - 设计: design.md
+      - 源码导览: code-map.md
   - 图源与复现: sources.md

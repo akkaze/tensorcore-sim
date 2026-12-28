@@ -3,11 +3,11 @@
 > 本页只讲**片上**：SRAM bank、集群切分与片上布局；片外的通道与交错见
 > [多通道并行与张量布局](memory-parallelism.md)。
 
-> **适用范围**：这一页以**脉动实现**为参照。bank 打分只实例化在
-> `sim/systolic/engine.rs` 里（MX 走 TCDM 的流带宽，广播外积直接对 DRAM 记账）；
-> `--clusters` / `--split` / `--reduction` 也只在 `--impl systolic` 下存在，MX 与
-> 广播外积按单核建模。布局的三个算子沿用脉动的 ifmap / filter / ofmap，换成 MX
-> 就是 A / B / C，换成广播外积就是 a / b / C——行、列、归约维的对应关系不变。
+> **适用范围**：这一页以**脉动实现**为参照。bank 打分只在这一族里实例化（MX 走
+> TCDM 的流带宽，广播外积直接对 DRAM 记账）；`--clusters` / `--split` / `--reduction`
+> 也只在 `--impl systolic` 下存在，MX 与广播外积按单核建模。布局的三个算子沿用脉动的
+> ifmap / filter / ofmap，换成 MX 就是 A / B / C，换成广播外积就是 a / b / C——行、列、
+> 归约维的对应关系不变。模型落在哪些文件见[源码导览](code-map.md)。
 
 [多通道与张量布局](memory-parallelism.md) 讨论的是片外：控制器数量、交错粒度、张量在 DRAM
 里的落位。这一页把同样的思路推到片上——**SRAM 也是逻辑多通道（$N_b$ 个 bank），计算也可以
@@ -21,7 +21,7 @@
 
 | 旋钮 | 默认 | 打开后模型会多算什么 |
 |------|------|----------------------|
-| `--sram-banks` | `0` | 逻辑通道数 $N_b$。`0` 时 `Sram::access(id, bytes)` 只回答命中与否、命中不占周期；非 0 后每拍对同一行的访问地址打分，把最忙 bank 的 `ceil(load / P_p)` 折算成额外周期，并统计冲突拍数与峰值负载 |
+| `--sram-banks` | `0` | 逻辑通道数 $N_b$。`0` 时 SRAM 只回答命中与否、命中不占周期；非 0 后每拍对同一行的访问地址打分，把最忙 bank 的 `ceil(load / P_p)` 折算成额外周期，并统计冲突拍数与峰值负载 |
 | `--sram-bank-width` | `16` | 通道宽 $W_b$（字节）：bank 的译码粒度，也是 $\tau$ 的派生基准（$\tau b=W_b$） |
 | `--sram-ports` | `1` | 每 bank 每拍服务的字数 $P_p$：把「每通道每周期 1 次」放大成 $P_p$ 次，只对同一个 bank 内的并行有效 |
 | `--layout` | `contiguous` | 地址生成器：`channel[:tau]` / `token[:tau]` / `skewed[:tau]` 分别选择通道向量、token 向量和错相波前的实现，非 `contiguous` 另计一次转换搬运 |
@@ -33,7 +33,7 @@
   <img class="fig-dark" src="../assets/chip-floorplan-dark.svg" alt="芯片版图：四个集群各带阵列与 SRAM bank 条，共享片上互连与 DDR 控制器，跨出焊盘才是 DRAM 通道">
 </figure>
 
-上面这些旋钮各管一层，改一个只动一条链路。默认 `--sram-banks 0` 时 `Sram::access(id, bytes)` 只回答命中与否，命中不占周期；
+上面这些旋钮各管一层，改一个只动一条链路。默认 `--sram-banks 0` 时 SRAM 只回答命中与否，命中不占周期；
 打开 bank 后，每拍还要对同一行的访问地址打分，把最忙 bank 的
 `ceil(load / P_p)` 折算成额外周期，并统计冲突拍数与峰值负载。下面第 4 节的
 $B_{sram}$、$\gamma$ 因此可以直接扫参数验证。
@@ -89,8 +89,7 @@ bank 供数、阵列乘加互不等待，下图把它们放进同一颗芯片里
 
 ## 2 布局与 τ：谁决定什么
 
-**布局**：`TensorLayout` 直接选择当前脉动实现的
-地址生成器，不再存在 `Unified` 变体：
+**布局**：`--layout` 的四档直接选择当前脉动实现的地址生成器，不存在额外的「统一」变体：
 
 | CLI | 地址结构 | 对应的并行实现 |
 |-----|----------|----------------|
@@ -172,24 +171,12 @@ $$
 其中 $B_{agg}$ 是片外总带宽（8 通道、DDR4-2400 时为 $8\times13.6\approx108.8$ B/cycle，见
 [多通道与张量布局](memory-parallelism.md)）。
 
-实现上（`SplitAxis` 加集群切分与引擎）：
+切分与复制因子都挂在阵列参数上：一份阵列配置带集群数 $P$ 与切分轴 M / N / K，子 GEMM
+按行数向上取整摊给各集群，复制因子按轴给出「激活复制 / 权重复制」两个数；引擎再按这
+两个数把每个集群的读请求分别注入 DRAM，`split k` 还会写 $P$ 份 partial 再读回归约。
+所有集群共享同一条片外带宽，因此聚合流量直接体现为访存停顿（第 6 节实测）。
 
-```rust
-pub struct ArrayConfig {
-    pub height: usize,
-    pub width: usize,
-    pub dataflow: Dataflow,
-    pub clusters: usize,   // P
-    pub split: SplitAxis,  // M | N | K
-}
-```
-
-`Clustering::sub_gemm` 按 `div_ceil` 切子 GEMM，`replication()` 给出
-`(激活复制, 权重复制)`，`engine` 按复制因子把每个集群的读请求分别注入 Ramulator；
-`split k` 还会写 $P$ 份 partial 再读回归约。所有集群共享同一条片外带宽，因此
-聚合流量直接体现在 `stall_cycles` 上。三种切法的实测总周期、聚合流量见第 6 节。
-
-**DRAM 通道数与集群数完全独立**：代码中没有要求 $P=N_{ch}$、$P=N_b$ 或 $N_{ch}=N_b$；
+**DRAM 通道数与集群数完全独立**：模型里没有要求 $P=N_{ch}$、$P=N_b$ 或 $N_{ch}=N_b$；
 16 通道既可以服务 1 个集群，也可以服务 2 个或 4 个（实测见第 6 节，Roofline 上就是
 「通道定斜率、集群定上限」两件事，见第 5 节）。
 
@@ -208,7 +195,7 @@ pub struct ArrayConfig {
 | 聚合带宽 | $B_{agg}=N_{ch}B_{ch}$ | $B_{sram}=N_bW_b$ |
 | 冲突表现 | 队列满 → 反压 | 同 bank 多请求 → 串行 $\gamma$ 拍 |
 
-映射函数与片外 `CacheLineInterleave` 完全同构，只是把 $K$ 换成 $W_b$、把 $N_{ch}$ 换成 $N_b$：
+映射函数与片外的按行轮转交错完全同构，只是把 $K$ 换成 $W_b$、把 $N_{ch}$ 换成 $N_b$：
 
 $$
 C = N_b R_b W_b,

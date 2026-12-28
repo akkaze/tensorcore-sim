@@ -58,9 +58,8 @@ total_cycles = compute_cycles + stall_cycles
 ### 计算周期（demand 矩阵行数）
 
 三张 demand 矩阵行数相同，每一行对应一拍。`compute_cycles = rows - 1`
-（SCALE-Sim 用 0-based 末周期下标）。七种数据流在底层复用三套骨架函数
-（`schedule::ws` / `schedule::os` / `schedule::is`），驻留策略不同但周期数
-公式相同，只影响 DRAM 流量：
+（SCALE-Sim 用 0-based 末周期下标）。七种数据流在底层复用三套骨架（ws / os / is），
+驻留策略不同但周期数公式相同，只影响 DRAM 流量：
 
 | 数据流  | 骨架 | 折叠方向（行/列） | 单 fold 周期     | fold 数                              |
 |---------|------|-------------------|------------------|--------------------------------------|
@@ -91,12 +90,12 @@ stall_cycles = (1/R) * sum_row[ queue(r_row * L) + wait(r_row) ]
 
 - $r_{\text{row}}$：该行未命中的 cache line 数；$L$：单 line 字节数；
 - `queue()`：Ramulator 注入队列的 stall；`wait()`：等待该行请求完成；
-- 末尾 `flush()` 排空所有在途请求，ofmap 整体写回一次；`--stream-writeback`
+- 末尾排空所有在途请求，ofmap 整体写回一次；`--stream-writeback`
   则改为每条输出 cache line 在最后一次更新后立即写回，与后续计算重叠。
 
 ### 片上 SRAM
 
-`Sram::access()` 只返回 hit/miss，**命中不占周期**，未命中才触发上面的
+SRAM 访问只回答 hit/miss，**命中不占周期**，未命中才触发上面的
 DRAM stall。因此默认（`--sram-banks 0`，容量模型）下：
 
 ```
@@ -173,7 +172,7 @@ total_time_ns = total_cycles * tck_ns / mem_clock_ratio
 
 ## 数据通路与元素位宽
 
-PE 的三个操作数——激活、权重、累加器——的元素类型由 `Datapath` 独立指定，
+PE 的三个操作数——激活、权重、累加器——的元素类型由数据通路独立指定，
 因此可以表达 **fp16 激活 × int4 权重 → f32 累加器** 这类混合精度路径。
 时序模型按**位**而非字节计算 cache line 占用：
 
@@ -189,12 +188,12 @@ cached_line = (elem_id * elem_bits) / line_bits
 - 输出（ofmap 写回）恒为累加器宽度，例如 `fp16xint4` 的 ofmap 仍按 4 B/元素
   计算写回流量。
 
-`MemoryConfig` 通过 `act_bits()` / `weight_bits()` / `acc_bits()` 暴露位宽，
-`Datapath::Custom(a, w, c)` 允许三者完全自定义。
+三种位宽各自独立：ifmap 用激活位宽、filter 用权重位宽、ofmap 用累加器位宽，
+自定义数据通路可以让三者互不相同。
 
 ## 请求与地址
 
-一次 demand 行里所有未命中的行合并成一次 `issue`，按 Ramulator 的事务大小
+一次 demand 行里所有未命中的行合并成一次注入，按 Ramulator 的事务大小
 （示例 DDR4 为 64 B）拆成若干请求，地址从单调递增的 arena 分配，
 保证请求之间不重叠。
 
