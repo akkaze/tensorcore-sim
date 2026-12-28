@@ -239,41 +239,67 @@
 
 /* 左侧章节树：深底浅字，当前项白字 + 左侧蓝条。
  * 在子树里重设 --md-typeset-a-color / --md-accent-fg-color，Material 给
- * 链接与当前项用的蓝色就不会漏到这个深色底上（浅蓝压在深灰上几乎看不清）。 */
-.md-sidebar--primary {
-  --md-typeset-a-color: #e6e2e0;
-  --md-accent-fg-color: #ffffff;
-  --md-default-fg-color: #e6e2e0;
-  --md-default-fg-color--light: #cfcac7;
-  background-color: var(--rtd-sidebar-bg);
+ * 链接与当前项用的蓝色就不会漏到这个深色底上（浅蓝压在深灰上几乎看不清）。
+ *
+ * 背景为什么必须这么写：主题的 .md-sidebar--primary 自己写了
+ * background-color: var(--md-default-bg-color)（白天是纯白），而桌面端
+ * .md-sidebar 的高度是 0，可见的那一列其实是绝对定位的 .md-sidebar__scrollwrap
+ * 与 .md-sidebar__inner——背景涂在外层等于涂在一条零高度的线上，露出来的是
+ * 页面白底，于是浅色文字成了白底白字。所以：用 [data-md-color-scheme] 前缀把
+ * 特异性提到 (0,2,0)，对背景加 !important，并且把内层容器一起涂上。 */
+[data-md-color-scheme] .md-sidebar--primary,
+[data-md-color-scheme] .md-sidebar--primary .md-sidebar__scrollwrap,
+[data-md-color-scheme] .md-sidebar--primary .md-sidebar__inner,
+[data-md-color-scheme] .md-sidebar--primary .md-nav--primary,
+[data-md-color-scheme] .md-sidebar--primary .md-nav__list {
+  background-color: var(--rtd-sidebar-bg) !important;
 }
 
-.md-sidebar--primary .md-nav__link,
-.md-sidebar--primary .md-nav__title,
-.md-sidebar--primary .md-nav__icon {
-  color: #e6e2e0;
+/* 滚动容器两侧留了 0.2rem 的 margin，收掉它，免得深底边上露一条白缝 */
+[data-md-color-scheme] .md-sidebar--primary .md-sidebar__scrollwrap {
+  margin: 0;
+}
+
+[data-md-color-scheme] .md-sidebar--primary {
+  --md-typeset-a-color: #e9e6e3;
+  --md-accent-fg-color: #ffffff;
+  --md-default-fg-color: #e9e6e3;
+  --md-default-fg-color--light: #cfcac7;
+  color: #e9e6e3;
+}
+
+[data-md-color-scheme] .md-sidebar--primary .md-nav__link,
+[data-md-color-scheme] .md-sidebar--primary .md-nav__title,
+[data-md-color-scheme] .md-sidebar--primary .md-nav__icon {
+  color: #e9e6e3;
   opacity: 1;
 }
 
-.md-sidebar--primary .md-nav__link:hover,
-.md-sidebar--primary .md-nav__link:focus {
+[data-md-color-scheme] .md-sidebar--primary .md-nav__link:hover,
+[data-md-color-scheme] .md-sidebar--primary .md-nav__link:focus {
   color: #ffffff;
-  background-color: rgba(255, 255, 255, 0.08);
+  background-color: rgba(255, 255, 255, 0.1);
 }
 
-.md-sidebar--primary .md-nav--primary > .md-nav__list > .md-nav__item--section > .md-nav__link,
-.md-sidebar--primary .md-nav__item--nested > .md-nav__link {
+[data-md-color-scheme] .md-sidebar--primary .md-nav--primary > .md-nav__list > .md-nav__item--section > .md-nav__link,
+[data-md-color-scheme] .md-sidebar--primary .md-nav__item--nested > .md-nav__link {
   color: #ffffff;
   font-weight: 600;
 }
 
-.md-sidebar--primary .md-nav__link--active,
-.md-sidebar--primary .md-nav__item--active > .md-nav__link,
-.md-sidebar--primary .md-nav__item .md-nav__link--active {
+[data-md-color-scheme] .md-sidebar--primary .md-nav__link--active,
+[data-md-color-scheme] .md-sidebar--primary .md-nav__item--active > .md-nav__link,
+[data-md-color-scheme] .md-sidebar--primary .md-nav__item .md-nav__link--active {
   color: #ffffff;
   background-color: var(--rtd-sidebar-active);
-  border-left: 2px solid #4aa3d9;
+  border-left: 3px solid #4aa3d9;
   opacity: 1;
+}
+
+/* 移动端抽屉：标题条单独上色，否则顶部会露出一条白 */
+[data-md-color-scheme] .md-sidebar--primary .md-nav__title {
+  background-color: var(--rtd-sidebar-bg);
+  box-shadow: none;
 }
 
 /* 正文：标题用深石板色，链接 RTD 蓝，行内代码带边框 */
