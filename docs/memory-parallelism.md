@@ -86,37 +86,14 @@ DDR4 的预取长度 $S_{pf}=8$、通道位宽 $W_{ch}=64$ bit，所以一个事
 走满 $N_{ch}$ 段后回到第一个通道。所以每个通道拿到的是「每 $K N_{ch}$ 字节出现一段 $K$ 字节」
 的规则图案，$K$ 既是块长也是轮转周期。
 
-```d2
-direction: down
-
-grid: "连续地址按 K 切片，块与通道按顺序轮转对应" {
-  grid-rows: 2
-  grid-columns: 5
-  b0: "[0, K)"
-  b1: "[K, 2K)"
-  b2: "[2K, 3K)"
-  b3: "[3K, 4K)"
-  b4: "…"
-  c0: "ch 0"
-  c1: "ch 1"
-  c2: "ch 2"
-  c3: "ch 3"
-  c4: "回到 ch 0"
-}
-note: "ch = ⌊a/K⌋ mod N_ch（--dram-interleave-bits）" {
-  style.fill: transparent
-}
-
-grid -> note
-```
+<figure class="fig">
+  <img class="fig-light" src="../assets/interleave-strip.svg" alt="CacheLineInterleave：16 条 64 B 的 line 排成一条地址带，格内数字与底色都是它落进的通道。i=0、K=64 B 时通道号逐格 0,1,2,3 轮转，一圈 = K·N_ch = 256 B；i=2、K=256 B 时 4 条 line 一段、成块换通道，一圈 = 1 KiB">
+  <img class="fig-dark" src="../assets/interleave-strip-dark.svg" alt="CacheLineInterleave：16 条 64 B 的 line 排成一条地址带，格内数字与底色都是它落进的通道。i=0、K=64 B 时通道号逐格 0,1,2,3 轮转，一圈 = K·N_ch = 256 B；i=2、K=256 B 时 4 条 line 一段、成块换通道，一圈 = 1 KiB">
+</figure>
 
 $K$ 小（$i=0$，$K=B_{tx}$）时同通道的连续块短，很快轮转到下一个通道，一拍更容易摊到多个
 通道上；$K$ 大（$i$ 增大，$K=B_{tx}2^{i}$）时同通道的连续块变长、同通道步长 $KN_{ch}$ 随之
 变大，一旦超过一个 DRAM row 就退化成第 6 节那组实测。
-
-也就是说 $K$ 决定的是「一段连续访问能在同一通道里待多长」：$K$ 小则轮转快，一拍更容易摊到
-多个通道上；$K=B_{tx}2^{i}$ 变大时同一通道的连续块变长、同通道步长 $KN_{ch}$ 也随之变大，
-一旦超过一个 DRAM row 就退化成第 6 节那组实测。
 
 ### 另一种绑定：让 layout 直接定通道
 
