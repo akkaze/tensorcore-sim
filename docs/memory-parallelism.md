@@ -3,10 +3,10 @@
 > 本页只讲**片外**：DRAM 通道数、交错粒度与张量在 DRAM 里的落位。片上的 bank、
 > 集群与布局见[片上并行与张量布局](onchip-parallelism.md)。
 
-> **适用范围**：通道与交错是**三族共用**的——它们落在 `MemoryConfig` 与同一个
-> Ramulator 后端上，`--dram-channels` 对脉动阵列、MX 核与广播外积一样生效。只有
-> 布局的三个算子名沿用脉动（ifmap / filter / ofmap），换成 MX 是 A / B / C，
-> 换成广播外积是 a / b / C。
+> **适用范围**：DRAM 通道数与交错粒度对三族都生效——三族共用同一个 DRAM 后端与同一组
+> `--dram-*` 旋钮。张量布局与片上 bank 只属于脉动实现：MX 核与广播外积不走地址生成器，
+> 片上缓冲也只按容量记账。布局的三个算子名同样沿用脉动（ifmap / filter / ofmap），换成
+> MX 是 A / B / C，换成广播外积是 a / b / C。
 
 这一页讲片外这一侧的两个旋钮：**DRAM 控制器数量（通道数）** 与 **地址生成器（张量布局）**。
 前面是旋钮、命令和该看哪几个指标，带宽账、交错粒度与实测分析集中在页尾。
@@ -103,15 +103,14 @@ $N_{ch}$ 条 line 依次落进 $N_{ch}$ 个控制器。所以它不是单控制�
 
 `--dram-bind layout` 把因果反过来：**layout 先决定通道，地址再去适配**。每个 layout 组
 （一次 issue 的那一段，例如 `channel` / `token` / `skewed` 切出来的一片）固定属于控制器
-`group % N_ch`，`Slabs` 按 `(period·N_ch + c)·slab` 给它一段独占的地址，组内所有 line 的
-通道位因此完全相同。
+`group % N_ch`，并在这台控制器里拿到一段独占的地址，组内所有 line 的通道位因此完全相同。
 
 <figure class="fig">
   <img class="fig-light" src="../assets/bind-slice.svg" alt="两种绑定的地址位切分对比：同样的 7 bit 高位、3 bit 通道位、6 bit line 内字节。interleave 下第 k 条和第 k+1 条 line 只有通道位从 000 变成 001；layout 下通道位两行都是 000，变的是高位（slab 期号从 0000000 变成 0000001）">
   <img class="fig-dark" src="../assets/bind-slice-dark.svg" alt="两种绑定的地址位切分对比：同样的 7 bit 高位、3 bit 通道位、6 bit line 内字节。interleave 下第 k 条和第 k+1 条 line 只有通道位从 000 变成 001；layout 下通道位两行都是 000，变的是高位（slab 期号从 0000000 变成 0000001）">
 </figure>
 
-两行对照着看：位段位置一样，变的那三位不一样。这不是巧合——`Slabs` 的 slab 宽就是
+两行对照着看：位段位置一样，变的那三位不一样。这不是巧合——slab 宽就是
 $K=B_{tx}2^{i}$，所以 $c=\lfloor a/slab\rfloor \bmod N_{ch}$ 和 `CacheLineInterleave` 的
 $ch$ 是同一位段上的同一次运算，**两条路共用一个解码函数**，差别只在谁决定这三位：
 interleave 是地址先分配、通道号被算出来；layout 是通道先定、地址必须落进那个通道的 slab，
@@ -194,29 +193,17 @@ $$
 
 ## 4 布局的实现
 
-配置层只有一枚字段，`MemoryConfig::layout`，枚举就是三种分块加一个不重排：
+布局在语义上只有四档：`contiguous`（不重排）与 `channel` / `token` / `skewed` 三种分块。
+$\tau$ 有三种来源：
 
-```rust
-pub enum TensorLayout {
-    Contiguous,
-    ChannelBlocked { tau: usize },
-    TokenBlocked { tau: usize },
-    Skewed { tau: usize },
-}
-```
-
-`tau` 有三种来源（`TensorLayout::tau_for`）：
-
-- `Contiguous` 恒为 1，地址就是 `id`；
-- 裸写 `channel` / `token` / `skewed` 时 `tau = 0`，按操作数位宽派生
+- `contiguous` 的 $\tau$ 恒为 1，地址就是元素在线性序里的编号；
+- 裸写 `channel` / `token` / `skewed` 时 $\tau$ 按操作数位宽派生
   $\tau_x = W_b / b_x$（$W_b$ 为 `--sram-bank-width`），保证 tile 填满一个 bank 字；
   混合精度下各操作数 $\tau$ 不同：16 B 字宽下 fp16 是 8、int4 是 32、fp32 是 4；
 - `:<tau>` 显式固定，用于对照实验；`:0` 会被 CLI 直接拒绝。
 
-地址计算集中在布局模块（`permuted_id`），引擎在每次触发行时把元素 id 映射成
-张量内偏移，所以同一元素永远得到同一地址，跨 burst 的
-行局部性不再失真。`requires_conversion()` 决定是否计一次入口重排：除 `contiguous`
-外都记 `2×` 张量字节数。
+重排是**逐元素一次算定**的：同一个元素永远得到同一地址，所以跨 burst 的行局部性不会失真，
+也就没有「同一次读被拆成两段」的额外代价；代价集中在上面说的那一次入口重排上。
 
 ## 5 通道数的收益：带宽账与饱和点
 
