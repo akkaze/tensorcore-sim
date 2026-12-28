@@ -696,30 +696,62 @@ $C_{\ell}$ 是每行元素数）。
 ```d2
 direction: down
 
-raw: 布局不兼容：每个算子边界都要转置 {
+raw: 布局不兼容：每个算子边界都要转一遍 {
+  direction: right
   style.fill: transparent
   style.stroke: "#f472b6"
-  q: "QKV 投影\n[A]→[B]"
-  t1: "转置\n2x"
-  s: "Attention\nscore"
-  t2: "转置\n2x"
-  p: "PV\n[A]→[B]"
-  t3: "转置\n2x"
-  o: "输出投影"
-  q -> t1 -> s -> t2 -> p -> t3 -> o
+
+  q: "QKV 投影\n[A]→[B]" { width: 132 }
+  s: "Attention\nscore" { width: 132 }
+  p: "PV\n[A]→[B]" { width: 132 }
+  o: "输出投影" { width: 132 }
+
+  q -> s: "转置 2x" {
+    style.stroke: "#f472b6"
+    style.font-color: "#f472b6"
+  }
+  s -> p: "转置 2x" {
+    style.stroke: "#f472b6"
+    style.font-color: "#f472b6"
+  }
+  p -> o: "转置 2x" {
+    style.stroke: "#f472b6"
+    style.font-color: "#f472b6"
+  }
 }
-uni: 布局兼容：只在图边界转换 {
+
+uni: 布局兼容：转换压在图的两端 {
+  direction: right
   style.fill: transparent
   style.stroke: "#0d9488"
-  in: "入口\n1 次"
-  q: "QKV 投影"
-  s: "Attention"
-  p: "PV"
-  o: "输出投影"
-  out: "出口\n1 次"
-  in -> q -> s -> p -> o -> out
+
+  enter: "" {
+    shape: circle
+    width: 10
+    height: 10
+    style.fill: "#0d9488"
+    style.stroke: "#0d9488"
+  }
+  q: "QKV 投影" { width: 132 }
+  s: "Attention" { width: 132 }
+  p: "PV" { width: 132 }
+  o: "输出投影" { width: 132 }
+  exit: "" {
+    shape: circle
+    width: 10
+    height: 10
+    style.fill: "#0d9488"
+    style.stroke: "#0d9488"
+  }
+
+  enter -> q: "入口转置 2x"
+  q -> s
+  s -> p
+  p -> o
+  o -> exit: "出口转置 2x"
 }
-raw -> uni: "兼容时中间布局保持不动"
+
+raw -> uni: "中间三次转置压成两端各一次"
 ```
 
 图优化的形式化很简单：设算子 $v$ 的布局为 $l_v$、边 $e=(u,v)$ 的转换代价
@@ -741,8 +773,9 @@ $$
 按 $\ell=2048$、$d=2048$、$b=2$ B 算，$x=\ell d b=8.4$ MB，一层就要来回搬 50 MB——比这一层的
 权重总量（$4d^2b\approx33.5$ MB）还多。真正值钱的是**兼容链路中的布局复用**，而不是全图统一本身。
 
-**布局兼容性**不要求全图统一：转换算子显式出现在图上，代价按本节公式计费。优化目标是
-阵列效率与转换节点数的加权和——当一条算子链路布局兼容时，才会退化成只有入口和出口两次转换。
+**布局兼容性**不要求全图统一：转换不占一个独立步骤，它压在两个算子之间的边界上，每条边上
+的代价按本节公式计费。优化目标是阵列效率与**转换次数**的加权和——当一条算子链路布局兼容时，
+中间的边全部消掉，只剩入口和出口两次转换。
 
 ## 8 局限
 
