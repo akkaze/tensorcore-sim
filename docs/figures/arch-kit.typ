@@ -13,7 +13,7 @@
 
 #let c-wire = c-frame
 #let c-fill = c-band
-// 三族配色与 arch-diff 的分栏一致：脉动蓝、外积橙、MX 紫；归约/边界用青。
+// 三族配色沿用项目约定：脉动蓝、外积橙、MX 紫；归约/边界用青。
 #let c-sys = series.at(0)
 #let c-out = series.at(2)
 #let c-mx = series.at(3)

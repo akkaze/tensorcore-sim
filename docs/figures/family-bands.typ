@@ -1,7 +1,7 @@
 // 三族并列：每族一条色带 —— implementations 页「## 三种架构」下的结构总览。
 //
 // 三条带同构：左边竖排族名 + 一条族色，带内三张卡分别是「阵列与一拍」「归约维落在哪」
-// 「瓶颈在哪」。和 arch-diff 的六维对照错开：那张是矩阵，这张是一族一摞。
+// 「瓶颈在哪」。和 implementations 页那张逐维差异表错开：那张是逐条对照，这张是一族一摞。
 //
 //   typst compile docs/figures/family-bands.typ docs/assets/family-bands.svg -f svg
 //   typst compile --input dark=1 docs/figures/family-bands.typ docs/assets/family-bands-dark.svg -f svg

@@ -109,16 +109,7 @@ DRAM 事务的字节数（默认 64 B）。
 | 等面积 $1024^3$ | 529 GOPS | 149 GOPS | 96 GOPS |
 
 前三行说的是「算什么」，中间三行说的是「换 tile 要付多少」，最后两行是实测——条件与
-曲线都在下一节。同一组维度画成图（宽屏是矩阵，手机是每族一张卡）：
-
-<figure class="fig fig-wide">
-  <img class="fig-light" src="../assets/arch-diff.svg" alt="三族差异对照：计算对象、一拍退休、归约维归属、填充、访存粒度与额外代价">
-  <img class="fig-dark" src="../assets/arch-diff-dark.svg" alt="三族差异对照：计算对象、一拍退休、归约维归属、填充、访存粒度与额外代价">
-</figure>
-<figure class="fig fig-mobile">
-  <img class="fig-light" src="../assets/arch-diff-narrow.svg" alt="三族差异对照（窄屏版）：每个 family 一张卡，卡内列出六个维度">
-  <img class="fig-dark" src="../assets/arch-diff-narrow-dark.svg" alt="三族差异对照（窄屏版）：每个 family 一张卡，卡内列出六个维度">
-</figure>
+曲线都在下一节。
 
 三种模型的周期不能互相套用：脉动的 $T_{\text{compute}}$ 随 fold 数线性增长，而且每换一段
 $K$ 都要先把阵列填满、算完再排空，这段空转按段数叠加；MX 的每 tile 代价是灌满流水的那

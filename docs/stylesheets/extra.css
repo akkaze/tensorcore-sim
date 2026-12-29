@@ -67,39 +67,12 @@
 
 @media screen and (max-width: 44.9375em) {
   /* 手机列宽只有 20 rem 上下，图一律缩到列宽，不再靠横滑看全：
-     `min-width` 一旦大于列宽，图就会顶出屏幕，读者得先横向滑动才知道右边还有东西。
-     细节太多的图另走 fig-wide / fig-mobile 的双版布局（见下）。 */
+     `min-width` 一旦大于列宽，图就会顶出屏幕，读者得先横向滑动才知道右边还有东西。 */
   .md-typeset figure.fig {
     overflow-x: visible;
   }
 
   .md-typeset figure.fig > img {
-    min-width: 0;
-  }
-}
-
-/* Wide figures that have a second, stacked layout for phones.
- *
- * A three-column matrix cannot survive a 22 rem column: shrinking it makes the
- * text unreadable, and swiping a table sideways is worse than reading it as
- * three cards. Both layouts are generated from the same Typst file, and the
- * figure element is swapped at the same breakpoint as the rules above. */
-.md-typeset figure.fig-mobile {
-  display: none;
-}
-
-@media screen and (max-width: 44.9375em) {
-  .md-typeset figure.fig-wide {
-    display: none;
-  }
-
-  .md-typeset figure.fig-mobile {
-    display: block;
-  }
-
-  /* The stacked layout is already drawn at phone width, so it fills the
-     column instead of being held to the swipeable minimum. */
-  .md-typeset figure.fig-mobile > img {
     min-width: 0;
   }
 }
@@ -341,8 +314,8 @@
   }
 
   .md-typeset h1 {
-    font-size: 1.48rem;
-    margin-bottom: 0.45em;
+    font-size: 1.32rem;
+    margin-bottom: 0.42em;
   }
 
   .md-typeset h2 {

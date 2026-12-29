@@ -42,7 +42,6 @@ typst compile --input dark=1 docs/figures/<name>.typ docs/assets/<name>-dark.svg
 | [family-layers.typ](figures/family-layers.typ) | `family-layers` | family / variant 两层卡片 |
 | [addr-slice.typ](figures/addr-slice.typ) | `addr-slice` | 地址位切分与通道译码 |
 | [elem-addr-channel.typ](figures/elem-addr-channel.typ) | `elem-addr-channel` | 元素 → 行 → 通道 → 通道内地址 |
-| [arch-diff.typ](figures/arch-diff.typ) | `arch-diff` | 三族差异对照（含窄屏版） |
 | [arch-cycles.typ](figures/arch-cycles.typ) · [arch-throughput.typ](figures/arch-throughput.typ) · [arch-smallk.typ](figures/arch-smallk.typ) | `arch-*` | 周期构成、吞吐与启动代价 |
 | [roofline.typ](figures/roofline.typ) · [roofline-ridge.typ](figures/roofline-ridge.typ) | `roofline*` | Roofline 与脊点 |
 | [gemm-scale.typ](figures/gemm-scale.typ) · [decode-batch.typ](figures/decode-batch.typ) · [mtp-sweep.typ](figures/mtp-sweep.typ) | 同名 | 规模、批大小与 MTP 扫描 |
