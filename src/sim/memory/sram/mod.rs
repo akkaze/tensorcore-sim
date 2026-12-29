@@ -110,6 +110,7 @@ mod tests {
             banks: 8,
             bank_width_b: 8,
             ports: 1,
+            phase_words: 0,
         };
         let mut s = Sram::new(1024, cfg);
         let addrs: Vec<u64> = (0..8).map(|i| i * 8).collect();
@@ -124,12 +125,39 @@ mod tests {
             banks: 4,
             bank_width_b: 8,
             ports: 1,
+            phase_words: 0,
         };
         let mut s = Sram::new(1024, cfg);
         let addrs = vec![0u64, 32, 64, 96];
         assert_eq!(s.row_cycle(&addrs), 4);
         assert_eq!(s.conflict_cycles, 3);
         assert_eq!(s.peak_bank_load, 4);
+    }
+
+    #[test]
+    fn a_base_phase_moves_an_operand_off_the_shared_bank() {
+        let cfg = SramConfig {
+            banks: 32,
+            bank_width_b: 16,
+            ports: 1,
+            phase_words: 4,
+        };
+        let mut s = Sram::new(4096, cfg);
+        // One cycle of two operands, four distinct words each, both starting at
+        // bank 0 (a full bank row apart, as two aligned windows would be).
+        let shared: Vec<u64> = (0..8)
+            .map(|i| ((i % 4) as u64 + 32 * (i / 4) as u64) * 16)
+            .collect();
+        assert_eq!(s.row_cycle(&shared), 2);
+        s.conflict_cycles = 0;
+        // The same cycle once the second operand starts `phase_words` later.
+        let phase = cfg.phase_bytes();
+        let split: Vec<u64> = (0..4)
+            .map(|i| i as u64 * 16)
+            .chain((0..4).map(|i| phase + i as u64 * 16))
+            .collect();
+        assert_eq!(s.row_cycle(&split), 1);
+        assert_eq!(s.conflict_cycles, 0);
     }
 
     #[test]

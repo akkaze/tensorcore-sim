@@ -16,6 +16,13 @@ pub struct SramConfig {
     pub bank_width_b: usize,
     /// Ports per bank: how many requests one bank can serve per cycle.
     pub ports: usize,
+    /// Bank words between the base of one operand and the next.
+    ///
+    /// Zero starts all three operands on the same bank word, which makes them
+    /// collide on every cycle even when each operand is internally
+    /// conflict-free. A real buffer gives each operand its own window, so the
+    /// phase is the one piece of the base address the bank model needs.
+    pub phase_words: usize,
 }
 
 impl Default for SramConfig {
@@ -24,6 +31,7 @@ impl Default for SramConfig {
             banks: 0,
             bank_width_b: 16,
             ports: 1,
+            phase_words: 0,
         }
     }
 }
@@ -31,6 +39,11 @@ impl Default for SramConfig {
 impl SramConfig {
     pub fn enabled(&self) -> bool {
         self.banks > 0 && self.bank_width_b > 0
+    }
+
+    /// Byte offset between the base addresses of two neighbouring operands.
+    pub fn phase_bytes(&self) -> u64 {
+        self.phase_words as u64 * self.bank_width_b as u64
     }
 
     /// Bytes the whole SRAM can deliver per cycle when conflict-free.
@@ -795,8 +808,12 @@ mod tests {
             banks: 8,
             bank_width_b: 16,
             ports: 2,
+            phase_words: 4,
         };
         assert_eq!(cfg.bandwidth(), 256);
+        // The phase is a base offset, so it is measured in bank-word bytes.
+        assert_eq!(cfg.phase_bytes(), 64);
+        assert_eq!(SramConfig::default().phase_bytes(), 0);
         assert!(!SramConfig::default().enabled());
     }
 

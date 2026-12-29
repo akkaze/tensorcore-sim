@@ -46,6 +46,7 @@ tensorcore <COMMAND>
 | `--sram-banks` | `0`（关闭） | SRAM 逻辑通道（bank）数 $N_b$；`0` 表示只按容量建模 |
 | `--sram-bank-width` | `16` | 每个 bank 的字宽 $W_b$（字节），建议取 $\tau\cdot b$ |
 | `--sram-ports` | `1` | 每个 bank 每拍能服务的字数 $P_p$ |
+| `--sram-phase` | `0` | 相邻操作数基址相差多少 bank 字：`0` 三者同基址（历史口径），非 0 时按 ifmap / filter / ofmap 依次后移 |
 | `--layout` | `contiguous` | `contiguous`（连续串行）；`channel[:tau]`（通道分块，对应 PE 列组向量）；`token[:tau]`（token 分块，对应 PE 行组向量）；`skewed[:tau]`（通道分块并对 token 做相位旋转，对应对角波前）。裸写分块名时逐操作数自动 $\tau=W_b/b$，`:<tau>` 固定宽度 |
 | `--clusters` | `1` | 计算集群数 $P$，共享同一条片外带宽 |
 | `--split` | `n` | 集群切分轴：`m`（权重按集群复制）/ `n`（激活复制）/ `k`（partial 归约） |

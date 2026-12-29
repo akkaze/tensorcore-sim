@@ -70,6 +70,9 @@ pub struct Stats {
     pub split: String,
     pub sram_banks: usize,
     pub sram_bank_width_b: usize,
+    /// Bank words between two operands' base addresses; `0` puts all three on
+    /// the same bank word.
+    pub sram_phase_words: usize,
     /// Address generator of each operand.
     pub layout: Layouts,
     /// Independent transfer streams a cycle can spread over: the DRAM channel
@@ -153,6 +156,7 @@ impl Stats {
             split: "n".to_string(),
             sram_banks: 0,
             sram_bank_width_b: 0,
+            sram_phase_words: 0,
             layout: Layouts::default(),
             ports: 0,
             dram_read_bytes: 0,
@@ -339,10 +343,15 @@ impl std::fmt::Display for Stats {
         writeln!(f, "  compute cycles     : {}", self.compute_cycles)?;
         writeln!(f, "  stall cycles       : {}", self.stall_cycles)?;
         if self.sram_cycles > 0 || self.sram_banks > 0 {
+            let phase = if self.sram_phase_words > 0 {
+                format!(", phase {} words", self.sram_phase_words)
+            } else {
+                String::new()
+            };
             writeln!(
                 f,
-                "  SRAM bank cycles   : {} ({} conflicted cycles, peak {}/bank)",
-                self.sram_cycles, self.sram_conflicted_rows, self.sram_peak_bank_load
+                "  SRAM bank cycles   : {} ({} conflicted cycles, peak {}/bank{})",
+                self.sram_cycles, self.sram_conflicted_rows, self.sram_peak_bank_load, phase
             )?;
         }
         if self.layout_conversion_bytes > 0 {

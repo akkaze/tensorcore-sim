@@ -186,6 +186,7 @@ impl Simulator {
         stats.split = self.array.split.as_str().to_string();
         stats.sram_banks = self.cfg.memory.sram.banks;
         stats.sram_bank_width_b = self.cfg.memory.sram.bank_width_b;
+        stats.sram_phase_words = self.cfg.memory.sram.phase_words;
         stats.layout = self.cfg.memory.layout;
         stats.ports = self.cfg.memory.ports();
 
@@ -305,6 +306,9 @@ impl Simulator {
             miss_ifmap.iter_mut().for_each(|n| *n = 0);
             miss_filter.iter_mut().for_each(|n| *n = 0);
             let mut row_addrs: Vec<u64> = Vec::with_capacity(self.array.height + self.array.width);
+            // Operand bases differ by a fixed number of bank words, so the three
+            // windows do not start on the same channel.
+            let phase = self.cfg.memory.sram.phase_bytes();
 
             for &id in schedule.ifmap.row(row).iter() {
                 if id == BUBBLE {
@@ -319,6 +323,7 @@ impl Simulator {
                     line_bits,
                     tau_act,
                     residency.ifmap,
+                    0,
                     &mut row_addrs,
                 ) {
                     miss_ifmap[g] += 1;
@@ -337,6 +342,7 @@ impl Simulator {
                     line_bits,
                     tau_w,
                     residency.filter,
+                    phase,
                     &mut row_addrs,
                 ) {
                     miss_filter[g] += 1;
@@ -360,7 +366,7 @@ impl Simulator {
                     // Partial sums live in the buffer: they compete for space
                     // and for bank ports, exactly like the input reads.
                     self.sram.access(l, line);
-                    row_addrs.push(addr);
+                    row_addrs.push(addr + 2 * phase);
                 }
                 self.written.insert(id);
                 if self.cfg.stream_writeback && wb_last.get(&l).copied() == Some(row as u64) {
@@ -577,7 +583,10 @@ impl Simulator {
     /// including the block scales an MX format carries (so int4 weights share
     /// lines at 128 elements per 64 B line). `base` is the operand's first
     /// element id: the layout permutes the operand on its own, so only the local
-    /// index `id - base` is permuted.
+    /// index `id - base` is permuted. `phase` is the operand's base offset in
+    /// bytes and only moves the bank-scoring address: residency and traffic are
+    /// charged from the cache-line id, which the phase leaves alone.
+    #[allow(clippy::too_many_arguments)]
     fn touch(
         &mut self,
         layout: TensorLayout,
@@ -588,6 +597,7 @@ impl Simulator {
         line_bits: u64,
         tau: usize,
         pinned: bool,
+        phase: u64,
         addrs: &mut Vec<u64>,
     ) -> Option<usize> {
         let (pid, group) = Self::locate(layout, id, base, shape, tau);
@@ -597,7 +607,7 @@ impl Simulator {
             self.pinned.insert(cached).then_some(group)
         } else {
             // Bank conflicts are scored on the byte address of this access.
-            addrs.push(width.addr(pid));
+            addrs.push(width.addr(pid) + phase);
             (!self.sram.access(cached, line_bits / 8)).then_some(group)
         }
     }

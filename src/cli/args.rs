@@ -128,6 +128,10 @@ pub(crate) struct Common {
     /// Ports per bank.
     #[arg(long)]
     sram_ports: Option<usize>,
+    /// Bank words between the base address of one operand and the next; 0
+    /// starts ifmap, filter and ofmap on the same bank word.
+    #[arg(long)]
+    sram_phase: Option<usize>,
     /// Address generation: contiguous | channel[:tau] | token[:tau] |
     /// skewed[:tau] for every operand, or `auto` to derive one layout per
     /// operand from the rule that the reduction axis stays contiguous inside a
@@ -392,6 +396,9 @@ impl Common {
         }
         if let Some(p) = self.sram_ports {
             cfg.memory.sram.ports = p;
+        }
+        if let Some(p) = self.sram_phase {
+            cfg.memory.sram.phase_words = p;
         }
         if let Some(l) = &self.layout {
             cfg.memory.layout = l.parse()?;

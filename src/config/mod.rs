@@ -482,6 +482,7 @@ mod tests {
             banks: 8,
             bank_width_b: 16,
             ports: 2,
+            phase_words: 0,
         };
         assert_eq!(cfg.memory.ports(), 16, "8 banks x 2 ports");
         cfg.memory.dram_channels = 32;
