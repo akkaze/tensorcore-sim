@@ -50,6 +50,7 @@ typst compile --input dark=1 docs/figures/<name>.typ docs/assets/<name>-dark.svg
 | [cluster-split-cycles.typ](figures/cluster-split-cycles.typ) · [cluster-split-traffic.typ](figures/cluster-split-traffic.typ) · [cluster-scaling.typ](figures/cluster-scaling.typ) | 同名 | 集群切分的周期、流量与缩放曲线 |
 | [interleave-bits.typ](figures/interleave-bits.typ) · [dram-channels.typ](figures/dram-channels.typ) | 同名 | 交错粒度与通道数的扫描曲线 |
 | [layout-compare.typ](figures/layout-compare.typ) | `layout-compare` | 三种地址生成器的 bank 冲突与总周期 |
+| [skew-rect.typ](figures/skew-rect.typ) | `skew-rect` | 矩形阵列上的波前剖面（6×4） |
 | [design-ledger.typ](figures/design-ledger.typ) | `design-ledger` | 一次求值的五层账本（分层色带） |
 | [family-bands.typ](figures/family-bands.typ) | `family-bands` | 三族并列（族色带 + 三列卡片） |
 
