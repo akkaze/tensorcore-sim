@@ -544,6 +544,20 @@ $$
 `--sram-phase` 就是给第二条用的：它把第 $k$ 个操作数的基址整体后移 $k$ 个相位（单位是
 bank 字），只挪 bank 打分地址，不动容量、命中率和 DRAM 流量。默认 `0`，与前几版数字一致。
 
+四个面板各是上面一类：组内 4 个字挤一个 bank、跨操作数同相位叠成 2、错相位后各 1、
+数量不够时怎么排都得 2 拍。
+
+<figure class="fig">
+  <img class="fig-light" src="../assets/sram-phase.svg" alt="四个面板各画一拍 8 个 bank 的落位：组内 4 个 ifmap 字全在 b0（γ=4）；跨操作数同相位时 ifmap 与 filter 各 4 字叠在 b0..b3（γ=2）；开 --sram-phase 4 后 filter 移到 b4..b7，各 1 字（γ=1）；数量面板 16 个字挂 8 个 bank，每列 2 字（γ=2）">
+  <img class="fig-dark" src="../assets/sram-phase-dark.svg" alt="四个面板各画一拍 8 个 bank 的落位：组内 4 个 ifmap 字全在 b0（γ=4）；跨操作数同相位时 ifmap 与 filter 各 4 字叠在 b0..b3（γ=2）；开 --sram-phase 4 后 filter 移到 b4..b7，各 1 字（γ=1）；数量面板 16 个字挂 8 个 bank，每列 2 字（γ=2）">
+</figure>
+
+- 每格是一次 bank 字访问，一列是一个 bank；同一列叠了几格，这一拍就要几拍才读完，右上角的
+  $\gamma$ 是最忙那一列的格数。
+- 前两块是同一个「布局已经没问题」的前提：每个操作数内部都只占连续 4 个字，撞的是别的东西。
+- 第三块只把 filter 整体右移 4 个字，就把 $\gamma$ 从 2 压到 1——这是 `--sram-phase` 能做的
+  全部；第四块相位怎么挪都没用，因为总量超过了 bank 数。
+
 同一配置（$M=128$、$N=K=512$、$32\times32$、fp16、8 通道、`channel` 布局、32 bank×16 B）
 只改相位，三种数据流的冲突周期：
 
