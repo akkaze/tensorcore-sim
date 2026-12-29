@@ -10,18 +10,19 @@ theme:
   language: zh
   palette:
     - scheme: default
-      primary: blue
-      accent: blue
+      primary: custom
+      accent: custom
       toggle:
         icon: material/weather-night
         name: 切换为深色
     - scheme: slate
-      primary: blue
-      accent: blue
+      primary: custom
+      accent: custom
       toggle:
         icon: material/weather-sunny
         name: 切换为浅色
-  # 不引 Google Fonts：中文读者经常取不到，正文用系统字体栈（见 stylesheets/extra.css）
+  # 不引 Google Fonts：中文读者经常取不到。拉丁字形自托管（stylesheets/extra.css
+  # 里的 @font-face，来源 fontsource / SIL OFL），中文回退系统字体。
   font: false
   features:
     - navigation.sections

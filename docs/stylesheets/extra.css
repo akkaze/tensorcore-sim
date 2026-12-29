@@ -1,133 +1,104 @@
-/* Figure behaviour shared by every page.
+/* 视觉风格：全局 skill `rtd-docs-style`（Read the Docs / Sphinx 复刻）。
  *
- * Two problems are solved here:
+ * 参考实现 ~/Codes/lean-math-book。可改的只有主题色与图标；字号阶梯、1px 细线、
+ * 2px 圆角、无阴影、40rem 正文栏保持不变。
  *
- * 1. Light and dark. Vector figures exported from Typst have baked-in colors,
- *    so they are generated twice and swapped with the palette. Diagrams from
- *    the d2 plugin already carry a `d2-light` / `d2-dark` pair, handled by the
- *    plugin stylesheet.
- * 2. Narrow screens. A figure keeps its aspect ratio and never overflows the
- *    content column; detail-heavy figures stay swipeable at a readable size
- *    instead of shrinking to unreadable text.
+ * 本文件额外承担本项目专属的两件事（它们不属于通用风格）：
+ *
+ * 1. 浅/深两版矢量图：Typst 导出的 SVG 颜色是烧进去的，所以每张图生成两次，
+ *    按配色切换显示；d2 插件的 d2-light / d2-dark 由插件自己的样式处理。
+ * 2. 窄屏：图按画布自然宽展示（9–16 cm、图内字 7–9 pt），只允许缩小，不横滑。
  */
 
-.md-typeset figure.fig {
-  margin: 1.2rem 0;
+/* 自托管拉丁字形（fontsource，SIL OFL）；中文回退系统 Noto / 思源 / 苹方 */
+@font-face {
+  font-family: "Lato";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../assets/fonts/lato-latin-400-normal.woff2") format("woff2");
 }
-
-.md-typeset figure.fig > img {
-  display: block;
-  margin: 0 auto;
-  /* Vector figures are drawn at their intended size (~9-16 cm, type at 7-9 pt).
-     Stretching them to the content column scales that type past the body text,
-     which reads as a blown-up chart on a wide screen; keep the natural width
-     and only allow shrinking. */
-  width: auto;
-  max-width: 100%;
-  height: auto;
+@font-face {
+  font-family: "Lato";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../assets/fonts/lato-latin-400-italic.woff2") format("woff2");
 }
-
-/* Light/dark pair of the same vector figure.
- *
- * The selectors have to be at least as specific as the sizing rule above
- * (`figure.fig > img`), otherwise `display: block` there wins and both copies
- * are rendered at once. */
-.md-typeset figure.fig > img.fig-dark {
-  display: none;
+@font-face {
+  font-family: "Lato";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../assets/fonts/lato-latin-700-normal.woff2") format("woff2");
 }
-
-[data-md-color-scheme="slate"] .md-typeset figure.fig > img.fig-light {
-  display: none;
+@font-face {
+  font-family: "Roboto Slab";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../assets/fonts/roboto-slab-latin-400-normal.woff2") format("woff2");
 }
-
-[data-md-color-scheme="slate"] .md-typeset figure.fig > img.fig-dark {
-  display: block;
+@font-face {
+  font-family: "Roboto Slab";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../assets/fonts/roboto-slab-latin-700-normal.woff2") format("woff2");
 }
-
-/* Diagrams are inlined SVG. The plugin's outer <svg> carries only a viewBox,
- * and a replaced element with an aspect ratio but no intrinsic width takes the
- * width of its containing block — which is why a diagram drawn at 371 px used
- * to fill (and overfill) a desktop column. hooks/d2_size.py caps each one at
- * the width it was drawn at, so `width: 100%` here only ever shrinks it. The
- * hook also folds in the height budget (75vh at the drawing's own ratio), so a
- * tall diagram is pushed under one screen by a width cap rather than relying on
- * `max-height` alone; the two agree, and `max-height` stays as a backstop. */
-.md-typeset div.d2 {
-  overflow-x: auto;
-}
-
-.md-typeset div.d2 > div > svg[role="img"] {
-  display: block;
-  margin: 0 auto;
-  width: 100%;
-  height: auto;
-  max-width: 100%;
-  max-height: 75vh;
-}
-
-@media screen and (max-width: 44.9375em) {
-  /* 手机列宽只有 20 rem 上下，图一律缩到列宽，不再靠横滑看全：
-     `min-width` 一旦大于列宽，图就会顶出屏幕，读者得先横向滑动才知道右边还有东西。 */
-  .md-typeset figure.fig {
-    overflow-x: visible;
-  }
-
-  .md-typeset figure.fig > img {
-    min-width: 0;
-  }
-}
-
-/* ─────────────────────────────────────────────────────────────────────────
- * Read the Docs 外观
- *
- * 结构与 Material 一致（左章节树 + 中正文 + 右页内目录），只换视觉：侧栏（白天蓝、
- * 深色模式近黑）、白底正文、RTD 蓝链接、带边框的代码块与表格、面包屑与上一页/下一页。
- * 深色模式（slate）保留，同一批变量另给一套值，图仍是浅/深两版按配色切换。
- * 字体不引 Google Fonts（中文读者经常取不到），用系统栈。
- * ──────────────────────────────────────────────────────────────────────── */
 
 :root {
   --rtd-blue: #2980b9;
   --rtd-border: #e1e4e5;
   --rtd-code-bg: #f8f8f8;
   --rtd-inline-fg: #e74c3c;
-  --rtd-heading: #2c3e50;
-  --rtd-sidebar-bg: #2a6f97;
-  --rtd-sidebar-fg: #eef5fa;
-  --rtd-sidebar-active: #1b4f6e;
-  --rtd-sidebar-accent: #9ed3f2;
+  --rtd-heading: #404040;
+  --rtd-sidebar-bg: #343131;
+  --rtd-sidebar-fg: #d9d9d9;
+  --rtd-sidebar-active: rgba(255, 255, 255, 0.06);
   --rtd-table-head: #f3f6f6;
+
+  --rtd-sans: Lato, "Helvetica Neue", Arial, "Noto Sans CJK SC",
+    "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --rtd-slab: "Roboto Slab", Georgia, "Noto Serif CJK SC", "Source Han Serif SC",
+    serif;
+  --rtd-mono: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
+    "DejaVu Sans Mono", "Noto Sans Mono CJK SC", monospace;
 }
 
 [data-md-color-scheme="default"] {
-  /* 白天：侧栏是蓝底白字（#2a6f97 与正文白底的对比度约 5:1），
-     与顶栏、链接的 RTD 蓝同色系；深色模式仍是近黑。 */
-  --rtd-sidebar-bg: #2a6f97;
-  --rtd-sidebar-fg: #eef5fa;
-  --rtd-sidebar-active: #1b4f6e;
-  --rtd-sidebar-accent: #9ed3f2;
-  --md-default-bg-color: #ffffff;
+  --md-default-bg-color: #fcfcfc;
   --md-typeset-color: #404040;
   --md-default-fg-color: #404040;
   --md-default-fg-color--light: #6a737d;
+  --md-default-fg-color--lighter: #9b9b9b;
+  --md-default-fg-color--lightest: #e1e4e5;
+  --md-code-bg-color: #f8f8f8;
+  --md-code-fg-color: #404040;
   --md-typeset-a-color: var(--rtd-blue);
-  --md-accent-fg-color: #1f618d;
+  --md-accent-fg-color: #1f6391;
   --md-primary-fg-color: #2980b9;
-  --md-primary-fg-color--light: #3d97d3;
-  --md-primary-fg-color--dark: #1f618d;
+  --md-primary-fg-color--light: #4ba3d3;
+  --md-primary-fg-color--dark: #1f6391;
 }
 
 [data-md-color-scheme="slate"] {
   --rtd-blue: #6cb2e3;
-  --rtd-border: #3a4149;
-  --rtd-code-bg: #232830;
+  --rtd-border: #2f373f;
+  --rtd-code-bg: #1f242a;
   --rtd-inline-fg: #f0a0a0;
-  --rtd-heading: #dfe6ee;
-  --rtd-sidebar-bg: #1f2022;
+  --rtd-heading: #e4e9ee;
+  --rtd-sidebar-bg: #14171a;
   --rtd-sidebar-fg: #c8ccd2;
-  --rtd-sidebar-active: #33383e;
-  --rtd-sidebar-accent: #4aa3d9;
-  --rtd-table-head: #262c33;
+  --rtd-sidebar-active: rgba(255, 255, 255, 0.08);
+  --rtd-table-head: #232a31;
+  --md-default-bg-color: #1b1f24;
+  --md-default-fg-color: #d7dce1;
+  --md-default-fg-color--light: #8b949e;
+  --md-default-fg-color--lighter: #5e6873;
+  --md-default-fg-color--lightest: #2f373f;
+  --md-code-bg-color: #1f242a;
+  --md-code-fg-color: #d7dce1;
   --md-typeset-a-color: var(--rtd-blue);
   --md-accent-fg-color: #8cc7ee;
   --md-primary-fg-color: #1f618d;
@@ -135,66 +106,90 @@
   --md-primary-fg-color--dark: #17496b;
 }
 
-/* 正文字体：系统栈 + 中文回退，行高按 RTD 的 1.7 */
+/* ── 版面：1180 px 栅格、40 rem 正文栏 ───────────────────────────────── */
+
+.md-grid {
+  max-width: 1180px;
+}
+
 .md-typeset,
 .md-nav,
 .md-header,
-.md-footer {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans CJK SC",
-    "PingFang SC", "Microsoft YaHei", Roboto, Arial, sans-serif;
+.md-footer,
+.md-search__input {
+  font-family: var(--rtd-sans);
 }
 
 .md-typeset {
-  line-height: 1.7;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--md-typeset-color);
 }
 
-/* 顶栏：白底、一条细线，和侧栏形成对比 */
-.md-header {
-  background-color: var(--md-default-bg-color);
-  color: #404040;
-  box-shadow: none;
-  border-bottom: 1px solid var(--rtd-border);
+.md-content {
+  max-width: 40rem;
 }
 
-/* Material 在滚动时会给顶栏加投影，这里连那个状态一起压掉 */
+.md-content__inner {
+  padding-bottom: 1.4rem;
+}
+
+@media screen and (min-width: 76.25em) {
+  .md-sidebar--primary {
+    width: 15rem;
+  }
+}
+
+.md-nav {
+  font-size: 12px;
+}
+
+.md-nav__link {
+  line-height: 1.35;
+}
+
+/* ── 顶栏：RTD 的蓝色一条，无阴影 ────────────────────────────────────── */
+
 .md-header,
 .md-header--shadow,
 .md-header--lifted {
+  background-color: var(--rtd-blue);
+  color: #fcfcfc;
   box-shadow: none;
+  border-bottom: none;
 }
 
-/* 顶栏里的图标与文字跟随顶栏前景色，避免白字压在白底上 */
-.md-header__button,
-.md-header__topic,
-.md-search__icon,
-.md-search__input {
-  color: inherit;
-}
-
-[data-md-color-scheme="slate"] .md-header {
-  color: #dfe6ee;
+[data-md-color-scheme="slate"] .md-header,
+[data-md-color-scheme="slate"] .md-header--shadow,
+[data-md-color-scheme="slate"] .md-header--lifted {
+  background-color: var(--rtd-sidebar-bg);
+  color: #d9d9d9;
+  border-bottom: 1px solid var(--rtd-border);
 }
 
 .md-header__title,
 .md-header__topic,
 .md-header__button,
 .md-header__source,
-.md-source {
+.md-source,
+.md-search__icon {
   color: inherit;
 }
 
-.md-header__topic:first-child {
-  font-weight: 700;
-  color: var(--rtd-heading);
+.md-header__title {
+  font-family: var(--rtd-slab);
+  font-size: 17px;
+  font-weight: 400;
 }
 
 .md-header__source {
-  color: var(--rtd-blue);
+  color: inherit;
+  opacity: 0.9;
 }
 
 /* 面包屑（features: navigation.path） */
 .md-path {
-  font-size: 0.7rem;
+  font-size: 12px;
   color: var(--md-default-fg-color--light);
 }
 
@@ -202,32 +197,43 @@
   color: var(--rtd-heading);
 }
 
-/* 搜索框：浅灰底、细边框，RTD 的样式 */
+/* 搜索框：顶栏上的半透明白块，RTD 的样式 */
 .md-search__form {
-  background-color: var(--rtd-code-bg);
-  border: 1px solid var(--rtd-border);
+  background-color: rgba(255, 255, 255, 0.16);
+  border: none;
   border-radius: 2px;
   box-shadow: none;
 }
 
 .md-search__input {
-  color: var(--md-typeset-color);
+  color: #fff;
 }
 
 .md-search__input::placeholder {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+/* 搜索面板展开后，输入框落在正文底色上，白字会看不见：把配色交还给主题 */
+[data-md-toggle="search"]:checked ~ .md-header .md-search__form {
+  background-color: var(--md-default-bg-color);
+}
+
+[data-md-toggle="search"]:checked ~ .md-header .md-search__input {
+  color: var(--md-default-fg-color);
+}
+
+[data-md-toggle="search"]:checked ~ .md-header .md-search__input::placeholder {
   color: var(--md-default-fg-color--light);
 }
 
-/* 左侧章节树：白天 RTD 蓝、深色模式近黑，同为浅字，当前项白字 + 左侧亮条。
- * 在子树里重设 --md-typeset-a-color / --md-accent-fg-color，Material 给
- * 链接与当前项用的蓝色就不会漏到这个底色上（蓝压在蓝上几乎看不清）。
+/* ── 左侧章节树：深灰底浅字，当前项白字 + 6% 白底 ───────────────────────
  *
  * 背景为什么必须这么写：主题的 .md-sidebar--primary 自己写了
- * background-color: var(--md-default-bg-color)（白天是纯白），而桌面端
- * .md-sidebar 的高度是 0，可见的那一列其实是绝对定位的 .md-sidebar__scrollwrap
- * 与 .md-sidebar__inner——背景涂在外层等于涂在一条零高度的线上，露出来的是
- * 页面白底，于是浅色文字成了白底白字。所以：用 [data-md-color-scheme] 前缀把
- * 特异性提到 (0,2,0)，对背景加 !important，并且把内层容器一起涂上。 */
+ * background-color: var(--md-default-bg-color)，而桌面端 .md-sidebar 的高度是 0，
+ * 可见的那一列其实是绝对定位的 .md-sidebar__scrollwrap 与 .md-sidebar__inner，
+ * 背景涂在外层等于涂在一条零高度的线上，露出来的是页面底色，浅字就成了白底白字。
+ * 所以用 [data-md-color-scheme] 前缀把特异性提上去，对背景加 !important，
+ * 并把内层容器一起涂上。 */
 [data-md-color-scheme] .md-sidebar--primary,
 [data-md-color-scheme] .md-sidebar--primary .md-sidebar__scrollwrap,
 [data-md-color-scheme] .md-sidebar--primary .md-sidebar__inner,
@@ -259,13 +265,13 @@
 [data-md-color-scheme] .md-sidebar--primary .md-nav__link:hover,
 [data-md-color-scheme] .md-sidebar--primary .md-nav__link:focus {
   color: #ffffff;
-  background-color: rgba(255, 255, 255, 0.1);
+  background-color: var(--rtd-sidebar-active);
 }
 
 [data-md-color-scheme] .md-sidebar--primary .md-nav--primary > .md-nav__list > .md-nav__item--section > .md-nav__link,
 [data-md-color-scheme] .md-sidebar--primary .md-nav__item--nested > .md-nav__link {
   color: #ffffff;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 [data-md-color-scheme] .md-sidebar--primary .md-nav__link--active,
@@ -273,7 +279,6 @@
 [data-md-color-scheme] .md-sidebar--primary .md-nav__item .md-nav__link--active {
   color: #ffffff;
   background-color: var(--rtd-sidebar-active);
-  border-left: 3px solid var(--rtd-sidebar-accent);
   opacity: 1;
 }
 
@@ -283,61 +288,60 @@
   box-shadow: none;
 }
 
-/* 正文：标题用深石板色，链接 RTD 蓝，行内代码带边框 */
+/* ── 正文：slab 标题、RTD 蓝链接 ─────────────────────────────────────── */
+
 .md-typeset h1,
 .md-typeset h2,
 .md-typeset h3,
-.md-typeset h4 {
+.md-typeset h4,
+.md-typeset h5,
+.md-typeset h6 {
+  font-family: var(--rtd-slab);
   color: var(--rtd-heading);
-  font-weight: 700;
+  font-weight: 400;
 }
 
 .md-typeset h1 {
-  font-size: 1.9rem;
-  margin-bottom: 0.6em;
+  font-size: 26px;
+  margin: 0 0 0.8em;
+  padding: 0;
+  border: none;
+}
+
+.md-typeset h2 {
+  font-size: 22px;
+  margin: 1.6em 0 0.6em;
   padding-bottom: 0.3em;
   border-bottom: 1px solid var(--rtd-border);
 }
 
-.md-typeset h2 {
-  font-size: 1.45rem;
-  padding-bottom: 0.25em;
-  border-bottom: 1px solid var(--rtd-border);
+.md-typeset h3 {
+  font-size: 19px;
+  margin: 1.4em 0 0.5em;
 }
 
-/* 桌面端：正文用 Material 默认的 0.8rem（≈16 px），标题只比正文高半级——
-   页标题 1.32rem、h2 1.12rem，h5 也只比正文高 0.04rem（靠字重和间距区分层级）。
-   手机列窄，维持原字号不动。 */
-@media screen and (min-width: 45em) {
-  .md-typeset {
-    font-size: 0.8rem;
-  }
+.md-typeset h4 {
+  font-size: 15px;
+  margin: 1.2em 0 0.4em;
+}
 
-  .md-typeset h1 {
-    font-size: 1.32rem;
-    margin-bottom: 0.42em;
-  }
+.md-typeset h5 {
+  font-size: 14px;
+  margin: 1em 0 0.3em;
+}
 
-  .md-typeset h2 {
-    font-size: 1.12rem;
-    padding-bottom: 0.2em;
-  }
+/* 导语：H1 后第一段，左侧一条 3px 细竖线 */
+.md-typeset h1 + p {
+  font-size: 16px;
+  line-height: 1.7;
+  color: #5a6570;
+  margin: -0.2em 0 1.4em;
+  padding-left: 0.9em;
+  border-left: 3px solid var(--rtd-border);
+}
 
-  .md-typeset h3 {
-    font-size: 0.98rem;
-  }
-
-  .md-typeset h4 {
-    font-size: 0.90rem;
-  }
-
-  .md-typeset h5 {
-    font-size: 0.84rem;
-  }
-
-  .md-typeset table:not([class]) {
-    font-size: 0.76rem;
-  }
+.md-typeset p {
+  margin: 0.7em 0;
 }
 
 .md-typeset a {
@@ -346,35 +350,56 @@
 }
 
 .md-typeset a:hover {
+  color: #1f6391;
   text-decoration: underline;
 }
 
+[data-md-color-scheme="slate"] .md-typeset a:hover {
+  color: #8cc7ee;
+}
+
+/* 行内代码：白底、1px 细框、红字；不用灰色色块 */
 .md-typeset :not(pre) > code {
   color: var(--rtd-inline-fg);
   background-color: var(--md-default-bg-color);
   border: 1px solid var(--rtd-border);
   border-radius: 2px;
-  padding: 0 0.25em;
-  font-size: 0.85em;
+  padding: 0 4px;
+  font-family: var(--rtd-mono);
+  font-size: 0.8em;
 }
 
-/* 代码块：浅灰底 + 1px 边框，无圆角 */
+/* 代码块：浅灰底 + 1px 细框，无圆角 */
 .md-typeset .highlight,
 .md-typeset pre > code {
   background-color: var(--rtd-code-bg);
   border: 1px solid var(--rtd-border);
-  border-radius: 0;
+  border-radius: 2px;
+  font-family: var(--rtd-mono);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.md-typeset .highlight {
+  border-radius: 2px;
 }
 
 .md-typeset pre > code {
-  padding: 0.6rem 0.8rem;
+  border: none;
+  padding: 0.8em 1em;
 }
 
-/* 表格：外框 + 单元格细线，表头浅灰 */
+.md-typeset .highlight pre {
+  margin: 0;
+}
+
+/* ── 表格：外框 + 单元格细线，表头浅灰 ───────────────────────────────── */
+
 .md-typeset table:not([class]) {
+  font-size: 14px;
   border: 1px solid var(--rtd-border);
-  border-radius: 0;
-  font-size: 0.78rem;
+  border-radius: 2px;
+  box-shadow: none;
 }
 
 .md-typeset table:not([class]) th {
@@ -392,7 +417,7 @@
    右边界；再宽就让表格在自己的框里横滑，不去撑正文列。 */
 @media screen and (max-width: 44.9375em) {
   .md-typeset table:not([class]) {
-    font-size: 0.68rem;
+    font-size: 12px;
   }
 
   .md-typeset table:not([class]) th,
@@ -406,16 +431,107 @@
   }
 }
 
-/* 提示块：RTD 的左侧色条更像引用块 */
+/* ── 图：居中、最大 660 px、浅/深两版按配色切换 ──────────────────────── */
+
+.md-typeset figure {
+  margin: 1.4em 0;
+  text-align: center;
+}
+
+.md-typeset figure.fig {
+  margin: 1.2rem 0;
+}
+
+.md-typeset figure.fig > img {
+  display: block;
+  margin: 0 auto;
+  /* 矢量图按画布自然宽（~9–16 cm）展示，只允许缩小。 */
+  width: auto;
+  max-width: min(100%, 660px);
+  height: auto;
+}
+
+/* 浅/深两版同一张图。选择器特异性必须不低于上面的尺寸规则
+ * （`figure.fig > img`），否则 `display: block` 会赢，两张同时显示。 */
+.md-typeset figure.fig > img.fig-dark {
+  display: none;
+}
+
+[data-md-color-scheme="slate"] .md-typeset figure.fig > img.fig-light {
+  display: none;
+}
+
+[data-md-color-scheme="slate"] .md-typeset figure.fig > img.fig-dark {
+  display: block;
+}
+
+.md-typeset figcaption {
+  font-family: var(--rtd-sans);
+  font-size: 13px;
+  color: var(--md-default-fg-color--light);
+  margin-top: 0.5em;
+}
+
+/* 图注里的行内代码跟随图注：无边框、无底色 */
+.md-typeset figcaption code,
+.md-typeset figcaption pre > code {
+  font-size: 12px;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+}
+
+/* d2 内联 SVG：插件外层 <svg> 只有 viewBox，宽度会撑满容器；hooks/d2_size.py
+ * 按画布宽设上限并折进高度预算，这里 `width: 100%` 只负责缩小。 */
+.md-typeset div.d2 {
+  overflow-x: auto;
+}
+
+.md-typeset div.d2 > div > svg[role="img"] {
+  display: block;
+  margin: 0 auto;
+  width: 100%;
+  height: auto;
+  max-width: 100%;
+  max-height: 75vh;
+}
+
+@media screen and (max-width: 44.9375em) {
+  /* 手机列宽只有 20 rem 上下，图一律缩到列宽，不再靠横滑看全。 */
+  .md-typeset figure.fig {
+    overflow-x: visible;
+  }
+
+  .md-typeset figure.fig > img {
+    min-width: 0;
+  }
+
+  .md-typeset {
+    font-size: 15px;
+  }
+
+  .md-typeset h1 {
+    font-size: 24px;
+  }
+}
+
+/* ── 提示块：1px 细边，2px 圆角 ──────────────────────────────────────── */
+
 .md-typeset .admonition,
 .md-typeset details {
   border-width: 1px;
   border-radius: 2px;
-  border-left-width: 4px;
   box-shadow: none;
 }
 
-/* 页脚：一条分隔线 + 上一页/下一页，版权区收窄 */
+.md-typeset .admonition-title {
+  font-weight: 700;
+}
+
+/* ── 页脚：一条分隔线 + 上一页/下一页 ─────────────────────────────────── */
+
 .md-footer {
   background-color: var(--md-default-bg-color);
   color: var(--md-default-fg-color--light);
@@ -445,12 +561,13 @@
   color: var(--md-default-fg-color--light);
 }
 
-/* 页内目录（右侧）：细字，当前节用蓝色 */
+/* ── 页内目录（右侧）：11–12 px，当前节用蓝色 ────────────────────────── */
+
 .md-sidebar--secondary .md-nav__link {
-  font-size: 0.66rem;
+  font-size: 12px;
 }
 
 .md-sidebar--secondary .md-nav__link--active {
   color: var(--rtd-blue);
-  font-weight: 600;
+  font-weight: 700;
 }
