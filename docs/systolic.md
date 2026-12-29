@@ -76,3 +76,23 @@ $T_{\text{reduce}}$ 是 split-K 归约，$T_{\text{layout}}$ 是布局重排的�
 访存侧没有 tile 级字节预算：每个 demand 元素映射成地址，按 $L$ 字节的行查片上
 缓冲，命中不计，未命中才发一条 DRAM 读；被数据流 pin 住的算子只取一次，其余按
 行列块重复。这些项的记账细节见[设计](design.md)。
+
+### 阵列形状怎么影响 $U_{\text{compute}}$
+
+$U_{\text{compute}}$ 的分母里同时有 $R_f$ 和 $HW$。面积固定时 $HW$ 是常数，形状只通过
+$R_f$ 起作用，而 $R_{\text{ws}}=M+2H+W-2$ 把 $H$ 的代价算了两遍、$W$ 只算一遍——所以最优点
+不在方阵。固定 256 MAC（$H\cdot W=256$）扫七个形状，同一份算力跑 $512^3$ 与 $128\times512^2$：
+
+<figure class="fig">
+  <img class="fig-light" src="../assets/utilization-shape.svg" alt="等面积 256 MAC 下 compute utilization 随阵列行数 H 变化的两条 U 形曲线：512³ 从 128×2 的 66.6% 升到 16×16 的 89.4%，128×512² 从 33.3% 升到 73.6%，谷底都在 H=8～16">
+  <img class="fig-dark" src="../assets/utilization-shape-dark.svg" alt="等面积 256 MAC 下 compute utilization 随阵列行数 H 变化的两条 U 形曲线：512³ 从 128×2 的 66.6% 升到 16×16 的 89.4%，128×512² 从 33.3% 升到 73.6%，谷底都在 H=8～16">
+</figure>
+
+- 两条曲线都是 U 形，谷底落在 $H=8\sim16$：那里 $2H+W$ 都是 48，$8\times32$ 与 $16\times16$
+  并列；理论最优在 $H\approx\sqrt{HW/2}\approx11$、$W\approx23$，所以 $W$ 取 $H$ 到 $2H$ 之间都行。
+- $512^3$ 上利用率从 66.6%（$128\times2$）到 89.4%（$16\times16$），同一个面积差 1.34 倍；
+  $M=128$ 的瘦 GEMM 是 33.3% → 73.6%，差 2.2 倍，整条线低 13～33 个百分点，但谷底位置不变。
+- 端点的代价是注水：$128\times2$ 每个 fold 要 $2H+W-2=256$ 拍波前，可一个 fold 只有 $M$ 行
+  有效工作，$M$ 越小这笔钱越显眼（$M=1$ 时 $16\times16$ 1.6%、$128\times2$ 只有 0.4%）。
+- 反过来说，$H$ 也不是越小越好：$2H+W$ 在 $H$ 小于 $\sqrt{HW/2}$ 后会重新上升，$2\times128$
+  就退回到与 $64\times4$ 相同的水平。
