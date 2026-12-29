@@ -9,15 +9,15 @@
 分开，`as` / `ws` / `os` 才不会被拉平成和另一个引擎并列的名字。
 
 <figure class="fig">
-  <img class="fig-light" src="../assets/family-layers.svg" alt="三个 family 的卡片：脉动阵列、MX tensor core、广播外积，每张卡左边是阵列参数，右边是 variant 的取值">
-  <img class="fig-dark" src="../assets/family-layers-dark.svg" alt="三个 family 的卡片：脉动阵列、MX tensor core、广播外积，每张卡左边是阵列参数，右边是 variant 的取值">
+  <img class="fig-light" src="../assets/family-layers.svg" alt="树形分层：根是「一次仿真调用」，分出 systolic / mxcore / outer 三条族枝；每条枝左半是 family 的阵列参数，右半是这一族自己的 variant——脉动一枝挂 ws、os、is、ws-os、ws-is、as-os、rs，MX 一枝挂 v×npe 与 reuse 深度，外积一枝挂 rows×cols 与 pipe=0 同拍">
+  <img class="fig-dark" src="../assets/family-layers-dark.svg" alt="树形分层：根是「一次仿真调用」，分出 systolic / mxcore / outer 三条族枝；每条枝左半是 family 的阵列参数，右半是这一族自己的 variant——脉动一枝挂 ws、os、is、ws-os、ws-is、as-os、rs，MX 一枝挂 v×npe 与 reuse 深度，外积一枝挂 rows×cols 与 pipe=0 同拍">
 </figure>
 
-- 每张卡是一族：左边是 family 的名字与它自己的阵列参数，右边是这个 family 内部的 variant 取值。
+- **根只选一次 family**：一次仿真调用先在 `systolic` / `mxcore` / `outer` 里挑一族，这一步定的是阵列结构。
+- **variant 挂在族的枝上，不跟族并列**：`ws` / `as-os` 只出现在脉动这一枝里，它们是这一族内部的调度，不是第四、第五种架构。
+- **每条枝左半是 family 参数，右半是 variant**：虚线左边那些旋钮换族就变（`--height × --width` 归脉动与外积、`--vector-size × --npe` 只归 MX），虚线右边只是族内换调度与流水。
+- **MX 与外积没有命名变体**：取什么参数就是什么变体——MX 是点积深度 × 并行单元数 × 复用深度的组合，外积是 tile 行列与固定延迟。
 - 三族的强调色与后三页一致：脉动青色、MX 粉色、广播外积琥珀色，同一颜色在别处出现即指同一族。
-- 一张卡里只有一组参数名，说明「换 family 才能换这些旋钮」，variant 只在族内换调度与流水。
-- 图上标不出的是参数归属：`--height` / `--width` 由脉动与外积共用，`--pipe-regs` 由 MX 与外积
-  共用，`--vector-size` 只属于 MX；用错 family 会直接报错，而不是被悄悄忽略。
 
 `--dataflow` / `--clusters` 只对 `systolic` 生效，`--vector-size` 等只对
 `mxcore` 生效；`--height` / `--width` 由 systolic 与 outer 共用，`--pipe-regs`

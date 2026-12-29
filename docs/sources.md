@@ -39,7 +39,7 @@ typst compile --input dark=1 docs/figures/<name>.typ docs/assets/<name>-dark.svg
 | [systolic-pe](figures/systolic-pe.typ) · [outer-array.typ](figures/outer-array.typ) | `systolic-pe` / `outer-array` | 脉动与外积的阵列层 |
 | [cluster-split.typ](figures/cluster-split.typ) | `cluster-split` | 集群切分与 partial 归约 |
 | [startup-pipeline.typ](figures/startup-pipeline.typ) | `startup-pipeline` | 三族换 tile 的流水线占用 |
-| [family-layers.typ](figures/family-layers.typ) | `family-layers` | family / variant 两层卡片 |
+| [family-layers.typ](figures/family-layers.typ) | `family-layers` | family / variant 两层树（根 → 三条族枝 → 族内 variant） |
 | [addr-slice.typ](figures/addr-slice.typ) | `addr-slice` | 地址位切分与通道译码 |
 | [elem-addr-channel.typ](figures/elem-addr-channel.typ) | `elem-addr-channel` | 元素 → 行 → 通道 → 通道内地址 |
 | [arch-cycles.typ](figures/arch-cycles.typ) · [arch-throughput.typ](figures/arch-throughput.typ) · [arch-smallk.typ](figures/arch-smallk.typ) | `arch-*` | 周期构成、吞吐与启动代价 |
