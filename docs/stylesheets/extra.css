@@ -515,6 +515,14 @@
   .md-typeset h1 {
     font-size: 24px;
   }
+
+  .md-typeset h2 {
+    font-size: 20px;
+  }
+
+  .md-typeset h3 {
+    font-size: 18px;
+  }
 }
 
 /* ── 提示块：1px 细边，2px 圆角 ──────────────────────────────────────── */
