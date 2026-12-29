@@ -29,6 +29,9 @@ theme:
     - navigation.path        # 面包屑，Read the Docs 风格的一部分
     - navigation.footer      # 上一页 / 下一页
     - navigation.top
+    # 页内小节并进左栏：展开当前页就能看到它的 h2/h3，PC 与手机同一份结构。
+    # 代价是右栏目录不再单独显示（同一份 TOC 只出现一次）。
+    - toc.integrate
     - toc.follow
     - content.code.copy
 

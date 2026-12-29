@@ -54,6 +54,7 @@
   --rtd-inline-fg: #e74c3c;
   --rtd-heading: #404040;
   --rtd-sidebar-bg: #343131;
+  --rtd-sidebar-title: #343131;
   --rtd-sidebar-fg: #d9d9d9;
   --rtd-sidebar-active: rgba(255, 255, 255, 0.06);
   --rtd-table-head: #f3f6f6;
@@ -67,6 +68,12 @@
 }
 
 [data-md-color-scheme="default"] {
+  /* 白天侧栏是蓝色：顶栏主线 #2980b9，侧栏压深一档到 #2471a3，
+     12px 白字对它是 5.3:1，过 AA；顶栏与侧栏靠明度差分层，不靠色相。 */
+  --rtd-sidebar-bg: #2471a3;
+  --rtd-sidebar-title: #1f6391;
+  --rtd-sidebar-fg: #eaf2f8;
+  --rtd-sidebar-active: rgba(255, 255, 255, 0.16);
   --md-default-bg-color: #fcfcfc;
   --md-typeset-color: #404040;
   --md-default-fg-color: #404040;
@@ -89,6 +96,7 @@
   --rtd-inline-fg: #f0a0a0;
   --rtd-heading: #e4e9ee;
   --rtd-sidebar-bg: #14171a;
+  --rtd-sidebar-title: #14171a;
   --rtd-sidebar-fg: #c8ccd2;
   --rtd-sidebar-active: rgba(255, 255, 255, 0.08);
   --rtd-table-head: #232a31;
@@ -142,6 +150,14 @@
 
 .md-nav {
   font-size: 12px;
+}
+
+/* Material 给主侧栏条目写了 0.8rem（12.8px），比面包屑和右栏目录都大一号；
+   压回 12px，让三个导航区同号，层级只靠颜色与缩进区分。 */
+.md-nav--primary .md-nav__item,
+.md-nav--primary .md-nav__title {
+  font-size: 12px;
+  line-height: 1.35;
 }
 
 .md-nav__link {
@@ -226,7 +242,10 @@
   color: var(--md-default-fg-color--light);
 }
 
-/* ── 左侧章节树：深灰底浅字，当前项白字 + 6% 白底 ───────────────────────
+/* ── 左侧章节树：白天蓝底、深色模式近黑底；当前项白字 + 白底 ────────────
+ *
+ * 导航树里同时挂了两层东西：站点目录（section → 页面）与当前页的 h2/h3
+ * （features: toc.integrate 把右栏目录并进这一列），所以这一列必须能读长列表。
  *
  * 背景为什么必须这么写：主题的 .md-sidebar--primary 自己写了
  * background-color: var(--md-default-bg-color)，而桌面端 .md-sidebar 的高度是 0，
@@ -282,10 +301,36 @@
   opacity: 1;
 }
 
-/* 移动端抽屉：标题条单独上色，否则顶部会露出一条白 */
+/* 移动端抽屉：标题条单独上色（比列表底再深一档），否则顶部会露出一条白 */
 [data-md-color-scheme] .md-sidebar--primary .md-nav__title {
-  background-color: var(--rtd-sidebar-bg);
+  background-color: var(--rtd-sidebar-title);
   box-shadow: none;
+}
+
+/* ── 侧栏里的页内小节（features: toc.integrate）────────────────────────
+ *
+ * 目录并进左栏后，当前页的 h2/h3 直接挂在它自己的条目下面：PC 与手机是同一份
+ * DOM，所以两边行为一致——点开当前页就看到小节，不用再去右栏找。
+ * 这里只调三件事：竖线用半透明白（蓝底和近黑底上都看得见）、小节不放大字号、
+ * 当前小节白字加粗。 */
+[data-md-color-scheme] .md-sidebar--primary .md-nav--integrated > .md-nav__list > .md-nav__item--active .md-nav--secondary {
+  border-left: 1px solid rgba(255, 255, 255, 0.28);
+}
+
+[data-md-color-scheme] .md-sidebar--primary .md-nav--secondary .md-nav__link {
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 12px;
+}
+
+[data-md-color-scheme] .md-sidebar--primary .md-nav--secondary .md-nav__link:hover {
+  color: #ffffff;
+}
+
+/* 当前小节：白字加粗，和「当前页」那一行区分开，但不加底色（否则两行都像选中） */
+[data-md-color-scheme] .md-sidebar--primary .md-nav--secondary .md-nav__link--active {
+  color: #ffffff;
+  font-weight: 700;
+  background-color: transparent;
 }
 
 /* ── 正文：slab 标题、RTD 蓝链接 ─────────────────────────────────────── */
@@ -499,6 +544,12 @@
 }
 
 @media screen and (max-width: 44.9375em) {
+  /* 抽屉里一行一指，字号比桌面大一档，避免误触 */
+  .md-nav--primary .md-nav__item,
+  .md-nav--primary .md-nav__title {
+    font-size: 13px;
+  }
+
   /* 手机列宽只有 20 rem 上下，图一律缩到列宽，不再靠横滑看全。 */
   .md-typeset figure.fig {
     overflow-x: visible;
