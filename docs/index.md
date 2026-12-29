@@ -73,6 +73,20 @@ acc.array -> host: 统计结果
 - **Stats**：仿真结束一次性给出拍数、命中率、DRAM 流量、利用率与吞吐。「一次调用出结果」就是这么来的——
   内存时序不是事后估算，而是在仿真循环里按拍推进。
 
+上图那个六边形展开，就是三族并列的样子——三条带各是一族，同一列的三张卡问的是同一件事：
+
+<figure class="fig">
+  <img class="fig-light" src="assets/family-bands.svg" alt="三条族带并列：脉动（H×W 阵列逐拍吃 demand、K 摊在时间上每个 fold 重付波前、复用定生死）、MX（V×N_PE 点积阵列、点积深度在流水里、每 tile 重读 B）、外积（R×C 阵列每拍一次秩 1 更新、整个 K 进发射槽、每 tile 重读 A 与 B）">
+  <img class="fig-dark" src="assets/family-bands-dark.svg" alt="三条族带并列：脉动（H×W 阵列逐拍吃 demand、K 摊在时间上每个 fold 重付波前、复用定生死）、MX（V×N_PE 点积阵列、点积深度在流水里、每 tile 重读 B）、外积（R×C 阵列每拍一次秩 1 更新、整个 K 进发射槽、每 tile 重读 A 与 B）">
+</figure>
+
+- 第一列是**阵列与一拍**：脉动用 $H\times W$ 阵列逐拍吃 demand，MX 是 $V\times N_{\text{PE}}$ 点积阵列，
+  外积 $R\times C$ 每拍只做一次秩 1 更新。这一列决定「一拍退休多少」，也就是计算周期的下限。
+- 第二列是**归约维落在哪**：脉动把 $K$ 摊成多个 fold、每个 fold 重付一次波前；MX 把点积深度放进
+  流水、付的是填充；外积把整个 $K$ 塞进发射槽、只留一个固定延迟。
+- 第三列是**瓶颈在哪**：三族在等面积下算力相差不到 5%，差距全在复用与 stall——脉动的权重被淘汰、
+  MX 每个 tile 重读 $B$、外积每 tile 重读 $A$ 与 $B$。
+
 族的定义、参数归属（哪些旋钮只属于哪一族）与三族差异见[三种架构总览](implementations.md)。
 
 ## 阅读路径
