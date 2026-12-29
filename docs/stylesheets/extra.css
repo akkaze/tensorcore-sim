@@ -305,8 +305,8 @@
   border-bottom: 1px solid var(--rtd-border);
 }
 
-/* 桌面端：正文用 Material 默认的 0.8rem（≈16 px），标题只比正文高半级到一级——
-   页标题不再是 2 rem 的大字块，h3 与正文只差 4~5 px，靠字重和间距区分层级。
+/* 桌面端：正文用 Material 默认的 0.8rem（≈16 px），标题只比正文高半级——
+   页标题 1.32rem、h2 1.12rem，h5 也只比正文高 0.04rem（靠字重和间距区分层级）。
    手机列窄，维持原字号不动。 */
 @media screen and (min-width: 45em) {
   .md-typeset {
@@ -319,20 +319,20 @@
   }
 
   .md-typeset h2 {
-    font-size: 1.2rem;
+    font-size: 1.12rem;
     padding-bottom: 0.2em;
   }
 
   .md-typeset h3 {
-    font-size: 1.04rem;
+    font-size: 0.98rem;
   }
 
   .md-typeset h4 {
-    font-size: 0.94rem;
+    font-size: 0.90rem;
   }
 
   .md-typeset h5 {
-    font-size: 0.86rem;
+    font-size: 0.84rem;
   }
 
   .md-typeset table:not([class]) {
