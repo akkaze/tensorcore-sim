@@ -332,31 +332,34 @@
   border-bottom: 1px solid var(--rtd-border);
 }
 
-/* 桌面端：正文回到 Material 默认的 0.8rem（≈16 px），标题整体压一档——
-   首屏 h1 只比正文大两级，避免页标题占掉半屏。手机列窄，维持原字号不动。 */
+/* 桌面端：正文用 Material 默认的 0.8rem（≈16 px），标题只比正文高半级到一级——
+   页标题不再是 2 rem 的大字块，h3 与正文只差 4~5 px，靠字重和间距区分层级。
+   手机列窄，维持原字号不动。 */
 @media screen and (min-width: 45em) {
   .md-typeset {
     font-size: 0.8rem;
   }
 
   .md-typeset h1 {
-    font-size: 1.72rem;
+    font-size: 1.48rem;
+    margin-bottom: 0.45em;
   }
 
   .md-typeset h2 {
-    font-size: 1.38rem;
+    font-size: 1.2rem;
+    padding-bottom: 0.2em;
   }
 
   .md-typeset h3 {
-    font-size: 1.18rem;
+    font-size: 1.04rem;
   }
 
   .md-typeset h4 {
-    font-size: 1rem;
+    font-size: 0.94rem;
   }
 
   .md-typeset h5 {
-    font-size: 0.88rem;
+    font-size: 0.86rem;
   }
 
   .md-typeset table:not([class]) {
