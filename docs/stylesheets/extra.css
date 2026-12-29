@@ -66,15 +66,15 @@
 }
 
 @media screen and (max-width: 44.9375em) {
+  /* 手机列宽只有 20 rem 上下，图一律缩到列宽，不再靠横滑看全：
+     `min-width` 一旦大于列宽，图就会顶出屏幕，读者得先横向滑动才知道右边还有东西。
+     细节太多的图另走 fig-wide / fig-mobile 的双版布局（见下）。 */
   .md-typeset figure.fig {
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
+    overflow-x: visible;
   }
 
-  /* Below this width the labels of a detail figure get too small; let the
-     reader swipe sideways instead. */
   .md-typeset figure.fig > img {
-    min-width: 26rem;
+    min-width: 0;
   }
 }
 
@@ -378,6 +378,24 @@
 
 .md-typeset table:not([class]) td {
   border: 1px solid var(--rtd-border);
+}
+
+/* 手机上表格字号与留白各收一档：四列表格挤在 20 rem 的列里，字号大一点就会顶出
+   右边界；再宽就让表格在自己的框里横滑，不去撑正文列。 */
+@media screen and (max-width: 44.9375em) {
+  .md-typeset table:not([class]) {
+    font-size: 0.68rem;
+  }
+
+  .md-typeset table:not([class]) th,
+  .md-typeset table:not([class]) td {
+    padding: 0.35rem 0.45rem;
+  }
+
+  .md-typeset__table {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
 }
 
 /* 提示块：RTD 的左侧色条更像引用块 */
