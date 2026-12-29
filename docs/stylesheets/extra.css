@@ -398,6 +398,19 @@
   }
 }
 
+/* 桌面正文比 Material 默认的 0.8 rem 大一档：宽屏一列正文 0.8 rem 读起来偏小，
+   0.84 rem 只是提一点，不动标题档位。手机上保持原字号——列本来就窄，再大一点
+   换行会碎。表格跟着提一档，和正文只差半个字号。 */
+@media screen and (min-width: 45em) {
+  .md-typeset {
+    font-size: 0.84rem;
+  }
+
+  .md-typeset table:not([class]) {
+    font-size: 0.8rem;
+  }
+}
+
 /* 提示块：RTD 的左侧色条更像引用块 */
 .md-typeset .admonition,
 .md-typeset details {
