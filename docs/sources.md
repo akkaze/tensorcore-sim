@@ -52,6 +52,7 @@ typst compile --input dark=1 docs/figures/<name>.typ docs/assets/<name>-dark.svg
 | [layout-compare.typ](figures/layout-compare.typ) | `layout-compare` | 三种地址生成器的 bank 冲突与总周期 |
 | [skew-rect.typ](figures/skew-rect.typ) | `skew-rect` | 矩形阵列上的波前剖面（6×4） |
 | [utilization-shape.typ](figures/utilization-shape.typ) | `utilization-shape` | 等面积下阵列形状 × GEMM 形状的利用率曲线 |
+| [shape-flex.typ](figures/shape-flex.typ) | `shape-flex` | 七种 GEMM 形状下三族的 compute utilization（族内几何调优后） |
 | [design-ledger.typ](figures/design-ledger.typ) | `design-ledger` | 一次求值的五层账本（分层色带） |
 | [family-bands.typ](figures/family-bands.typ) | `family-bands` | 三族并列（族色带 + 三列卡片） |
 

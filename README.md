@@ -236,7 +236,7 @@ rendered twice so the site can swap it with the color scheme:
 
 ```bash
 for f in gemm-scale decode-batch dataflow-bars mtp-sweep precision-bars \
-         arch-diff arch-cycles arch-throughput arch-smallk; do
+         arch-diff arch-cycles arch-throughput arch-smallk shape-flex; do
   typst compile docs/figures/$f.typ docs/assets/$f.svg -f svg
   typst compile --input dark=1 docs/figures/$f.typ docs/assets/$f-dark.svg -f svg
 done
@@ -284,6 +284,26 @@ done
 # The wide MX variant quoted in the text (1024 MAC/cycle, fp4)
 ./target/release/tensorcore gemm --impl mxcore --vector-size 32 --npe 32 \
   --mx-format fp4 $common --m 1024 --n 1024 --k 1024
+
+# Shape flexibility (the `shape-flex` chart): seven GEMM shapes, each family's
+# geometry knobs swept to its own best. Only `compute utilization` is compared.
+shapes="256:256:256 64:1024:256 1024:64:256 32:32:4096 512:512:16 256:8:1024 1:1024:1024"
+for s in $shapes; do
+  m=${s%%:*}; rest=${s#*:}; n=${rest%%:*}; k=${rest#*:}
+  for hw in 2x128 4x64 8x32 16x16 32x8 64x4 128x2; do
+    h=${hw%x*}; w=${hw#*x}
+    for df in ws os is ws-is; do
+      ./target/release/tensorcore gemm --height $h --width $w --datapath fp16 \
+        --dataflow $df $common --m $m --n $n --k $k --json
+    done
+    ./target/release/tensorcore gemm --impl outer --height $h --width $w \
+      --datapath fp16 --pipe-regs 0 $common --m $m --n $n --k $k --json
+  done
+  for r in 64 16 8 4 2 1; do
+    ./target/release/tensorcore gemm --impl mxcore --vector-size 32 --npe 8 \
+      --reuse $r --mx-format fp8 $common --m $m --n $n --k $k --json
+  done
+done
 ```
 
 ## Docs
