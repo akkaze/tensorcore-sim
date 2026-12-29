@@ -49,6 +49,7 @@ typst compile --input dark=1 docs/figures/<name>.typ docs/assets/<name>-dark.svg
 | [cluster-split-cycles.typ](figures/cluster-split-cycles.typ) · [cluster-split-traffic.typ](figures/cluster-split-traffic.typ) · [cluster-scaling.typ](figures/cluster-scaling.typ) | 同名 | 集群切分的周期、流量与缩放曲线 |
 | [interleave-bits.typ](figures/interleave-bits.typ) · [dram-channels.typ](figures/dram-channels.typ) | 同名 | 交错粒度与通道数的扫描曲线 |
 | [layout-compare.typ](figures/layout-compare.typ) | `layout-compare` | 三种地址生成器的 bank 冲突与总周期 |
+| [channels-ctrls.typ](figures/channels-ctrls.typ) | `channels-ctrls` | 16 通道配 1 个控制器 vs 16 个控制器各带一条 |
 | [skew-rect.typ](figures/skew-rect.typ) | `skew-rect` | 矩形阵列上的波前剖面（6×4） |
 | [utilization-shape.typ](figures/utilization-shape.typ) | `utilization-shape` | 等面积下阵列形状 × GEMM 形状的利用率曲线 |
 | [shape-flex.typ](figures/shape-flex.typ) | `shape-flex` | 七种 GEMM 形状下三族的 compute utilization（族内几何调优后） |
