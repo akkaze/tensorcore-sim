@@ -150,6 +150,18 @@ $p$ 是**双缓冲（ping-pong）的份数**：$p=2$ 时面板与流各留两份
 （`--no-double-buffer`）只留一份，容量加倍但填充要等消费完。`resident` 档不受 $p$ 影响
 ——都在片上了，没有第二次填充，也就不需要第二份。
 
+两块缓冲各装多少由此定下来：行缓冲装面板、列缓冲装流过的块，各自乘上 $p$。
+
+$$
+S_{\text{row}}=p\,a\,S_A,\qquad S_{\text{col}}=p\,S_B
+\qquad(\text{act-panel})
+$$
+
+`weight-panel` 把两式对调，`resident` 是各装下整个算子且 $p=1$，`streaming` 两块都为 0
+（每块只流过一次，不留）。换入次数也跟着走：`act-panel` 下两块都换
+$\lceil\lceil M/R\rceil/a\rceil$ 次（`resident` 各 1 次，`streaming` 是 A 每个 column
+tile 一次、B 每个 row tile 一次）。
+
 取数顺序也跟着档位走：面板按行组装载一次，组内每个 column tile 只流一份 B 列块；
 `streaming` 则是每个 tile 各拉一次 A 和 B。写回始终是结尾一次性 $MN\,b_{acc}$。
 
@@ -203,6 +215,12 @@ $R$ 个字落在同一个 bank 上（只要 $K b_a/\text{word}$ 是 bank 数的�
 3. **port 只加宽同一个 bank**：tensor 的 8 个字叠在一个 bank，`--sram-ports 2` 把 8 拍
    压到 4 拍；packed 的 2 个字本来就分在两个 bank，加 port 没有可加的地方。
 
+**多路访问与加 bank 等价，但只在同一块缓冲内成立**：一个 bank 有 $P_p$ 个端口就每拍
+送出 $P_p$ 个字。$32\times32$ 的 fp32 一拍每块 8 字，8 bank × 1 port 与 4 bank × 2 port
+都是 $f=1$，2 bank × 2 port 才退回 $f=2$；$1024^3$ 的 $16\times16$ fp16 每块只有 2 字，
+1 bank × 2 port 就够（1 bank × 1 port 是 2 拍），614.6 GOPS 不变。两块缓冲的端口不互相
+借用——行缓冲的字不能拿列缓冲的端口来送。
+
 换大 GEMM 也一样：$1024^3$、$16\times16$、fp16、512 KiB 下别的不动、只开 bank，packed
 的 1 bank 是 2 拍（4 194 303 → 8 388 607、615 → 307 GOPS），2 bank 就是一拍；tensor 的
 16 bank 是 16 拍，只剩 38.4 GOPS——阵列在等自己的缓冲，DRAM 反而闲着。$32\times32$ 的
@@ -235,13 +253,13 @@ $f$ 是「bank 与 layout」那一节的供数倍数（bank 够宽、向量存�
 $128^3$、$32\times32$、fp32、默认单通道 DDR4-2400，此时 $S_A=S_B=16$ KiB、A 与 B 各
 64 KiB：
 
-| `--sram-kb` | 档位 | 面板（A × B 块） | 片上 | 读 | stall | 总周期 |
-|---|---|---|---|---|---|---|
-| 1 … 63 | `streaming` | — | 0 | 512 KiB | 47 415 | 49 462 |
-| 64 | `act-panel` | 1×2 | 64 KiB | 320 KiB | 30 875 | 32 922 |
-| 96 | `act-panel` | 2×2 | 96 KiB | 192 KiB | 20 003 | 22 050 |
-| 128 | `resident` | 4×4 | 128 KiB | 128 KiB | 14 312 | 16 359 |
-| 256 及以上 | `resident` | 4×4 | 128 KiB | 128 KiB | 14 312 | 16 359 |
+| `--sram-kb` | 档位 | 面板（A × B 块） | 行缓冲 / 列缓冲 | 换入 A / B | 读 | stall | 总周期 |
+|---|---|---|---|---|---|---|---|
+| 1 … 63 | `streaming` | — | 0 / 0 | 4 / 4 | 512 KiB | 47 415 | 49 462 |
+| 64 | `act-panel` | 1×2 | 32 KiB / 32 KiB | 4 / 4 | 320 KiB | 30 875 | 32 922 |
+| 96 | `act-panel` | 2×2 | 64 KiB / 32 KiB | 2 / 2 | 192 KiB | 20 003 | 22 050 |
+| 128 | `resident` | 4×4 | 64 KiB / 64 KiB | 1 / 1 | 128 KiB | 14 312 | 16 359 |
+| 256 及以上 | `resident` | 4×4 | 64 KiB / 64 KiB | 1 / 1 | 128 KiB | 14 312 | 16 359 |
 
 三点读法：
 
@@ -253,6 +271,12 @@ $128^3$、$32\times32$、fp32、默认单通道 DDR4-2400，此时 $S_A=S_B=16$ 
    2 个（不够 3 个），数字完全一样。
 3. **128 KiB 摸到底**：两个算子都装下后是 `resident`，读量 128 KiB，再往上（256、4096）
    一个字节都不变。
+
+两块缓冲的换入次数相同——64 KiB 各 4 次、96 KiB 各 2 次、128 KiB 起各 1 次；`streaming`
+则是 A 每个 column tile 一次、B 每个 row tile 一次。以上是 A 大 B 小的方阵；换成瘦高
+形状（$1024\times128\times128$、fp16、$16\times16$、40 KiB），规划器给 `weight-panel`：
+列缓冲留 4 个列块加两份流过的行块共 32 KiB，行缓冲只留 2 份行块共 8 KiB，换入各 2 次，
+于是 A 读 2 遍、B 读 1 遍，合计 544 KiB。
 
 ### 双缓冲：实现与实测
 

@@ -216,6 +216,10 @@ impl OuterProductConfig {
                 weight_blocks: cols,
                 copies: 1,
                 resident_bytes: act_total + weight_total,
+                act_buffer_bytes: act_total,
+                weight_buffer_bytes: weight_total,
+                act_fills: 1,
+                weight_fills: 1,
                 act_bytes: act_total,
                 weight_bytes: weight_total,
             };
@@ -232,6 +236,10 @@ impl OuterProductConfig {
                 weight_blocks: copies,
                 copies,
                 resident_bytes: copies * (a * act_block + weight_block),
+                act_buffer_bytes: copies * a * act_block,
+                weight_buffer_bytes: copies * weight_block,
+                act_fills: ceil_div(rows, a),
+                weight_fills: ceil_div(rows, a),
                 act_bytes: act_total,
                 weight_bytes: ceil_div(rows, a) * weight_total,
             });
@@ -247,6 +255,10 @@ impl OuterProductConfig {
                 weight_blocks: b,
                 copies,
                 resident_bytes: copies * (b * weight_block + act_block),
+                act_buffer_bytes: copies * act_block,
+                weight_buffer_bytes: copies * b * weight_block,
+                act_fills: ceil_div(cols, b),
+                weight_fills: ceil_div(cols, b),
                 act_bytes: ceil_div(cols, b) * act_total,
                 weight_bytes: weight_total,
             };
@@ -260,6 +272,10 @@ impl OuterProductConfig {
             weight_blocks: 0,
             copies,
             resident_bytes: 0,
+            act_buffer_bytes: 0,
+            weight_buffer_bytes: 0,
+            act_fills: cols,
+            weight_fills: rows,
             act_bytes: cols * act_total,
             weight_bytes: rows * weight_total,
         })
@@ -324,10 +340,13 @@ impl std::fmt::Display for BufferTier {
 
 /// What the on-chip buffer holds and what it therefore saves.
 ///
-/// `act_bytes` and `weight_bytes` are the padded bytes actually fetched over
-/// the whole GEMM; their sum is the traffic the plan implies, which is at most
-/// the no-reuse figure of [`OuterProductConfig::tile_operand_bytes`] times the
-/// tile count.
+/// Two different pairs of byte counts: `act_buffer_bytes` and
+/// `weight_buffer_bytes` are the on-chip footprint of the row buffer and of the
+/// column buffer (panel plus ping-pong copy), while `act_bytes` and
+/// `weight_bytes` are the padded bytes actually fetched from off chip over the
+/// whole GEMM. Their sum is the traffic the plan implies, which is at most the
+/// no-reuse figure of [`OuterProductConfig::tile_operand_bytes`] times the tile
+/// count.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BufferPlan {
     pub tier: BufferTier,
@@ -340,6 +359,14 @@ pub struct BufferPlan {
     pub copies: u64,
     /// Bytes the buffer holds at its peak; zero when nothing is kept.
     pub resident_bytes: u64,
+    /// Bytes the row buffer holds: the activation panel plus its ping-pong copy.
+    pub act_buffer_bytes: u64,
+    /// Bytes the column buffer holds: the weight panel plus its ping-pong copy.
+    pub weight_buffer_bytes: u64,
+    /// Times the row buffer is refilled over the whole GEMM.
+    pub act_fills: u64,
+    /// Times the column buffer is refilled over the whole GEMM.
+    pub weight_fills: u64,
     /// Activation bytes read from off chip over the whole GEMM.
     pub act_bytes: u64,
     /// Weight bytes read from off chip over the whole GEMM.
@@ -482,6 +509,10 @@ mod tests {
         assert_eq!(resident.read_bytes(), 128 * 1024);
         // A resident tier is never refilled, so it is not ping-ponged.
         assert_eq!(resident.copies, 1);
+        // Both buffers hold their whole tensor and are filled once.
+        assert_eq!(resident.act_buffer_bytes, 64 * 1024);
+        assert_eq!(resident.weight_buffer_bytes, 64 * 1024);
+        assert_eq!((resident.act_fills, resident.weight_fills), (1, 1));
 
         // 64 KiB ping-ponged keeps a one-block panel plus its stream copy, so B
         // is read once per row tile instead of once per tile.
@@ -491,6 +522,10 @@ mod tests {
         assert_eq!(panel.copies, 2);
         assert_eq!(panel.read_bytes(), 320 * 1024);
         assert_eq!(panel.resident_bytes, 64 * 1024);
+        // Each buffer holds one block in two copies, refilled once per row tile.
+        assert_eq!(panel.act_buffer_bytes, 32 * 1024);
+        assert_eq!(panel.weight_buffer_bytes, 32 * 1024);
+        assert_eq!((panel.act_fills, panel.weight_fills), (4, 4));
 
         // The same 64 KiB without the second copy holds three row blocks.
         let single = plan(64, false);
@@ -505,6 +540,11 @@ mod tests {
         // Every tile fetches both blocks: 4 x 4 x 32 KiB.
         assert_eq!(streamed.read_bytes(), 512 * 1024);
         assert_eq!(streamed.resident_bytes, 0);
+        assert_eq!(streamed.act_buffer_bytes, 0);
+        assert_eq!(streamed.weight_buffer_bytes, 0);
+        // Nothing is held, so both stream: A once per column tile, B once per
+        // row tile.
+        assert_eq!((streamed.act_fills, streamed.weight_fills), (4, 4));
 
         // Reuse can only remove traffic, never add it, and a wider buffer never
         // fetches more than a narrower one at the same streaming depth.

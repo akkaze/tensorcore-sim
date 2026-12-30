@@ -32,6 +32,14 @@ pub struct OuterProductStats {
     pub buffer_copies: u64,
     /// Bytes that tier keeps on chip at its peak; zero when nothing is kept.
     pub buffer_resident_bytes: u64,
+    /// Bytes the row buffer holds, ping-pong copy included.
+    pub buffer_act_bytes: u64,
+    /// Bytes the column buffer holds, ping-pong copy included.
+    pub buffer_weight_bytes: u64,
+    /// Times the row buffer is refilled over the run.
+    pub buffer_act_fills: u64,
+    /// Times the column buffer is refilled over the run.
+    pub buffer_weight_fills: u64,
     /// Padded activation bytes actually read.
     pub act_bytes: u64,
     /// Padded weight bytes actually read.

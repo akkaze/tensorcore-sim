@@ -330,12 +330,32 @@ impl std::fmt::Display for Stats {
             )?;
             writeln!(
                 f,
-                "  outer buffer       : {} tier, {} A x {} B blocks, ping-pong x{}, {} B held",
-                outer.buffer_tier,
+                "  outer buffer       : {} tier, ping-pong x{}, {} B held",
+                outer.buffer_tier, outer.buffer_copies, outer.buffer_resident_bytes
+            )?;
+            writeln!(
+                f,
+                "  outer row buffer   : {} B, {} activation block{}, refilled {}x",
+                outer.buffer_act_bytes,
                 outer.buffer_act_blocks,
+                if outer.buffer_act_blocks == 1 {
+                    ""
+                } else {
+                    "s"
+                },
+                outer.buffer_act_fills
+            )?;
+            writeln!(
+                f,
+                "  outer col buffer   : {} B, {} weight block{}, refilled {}x",
+                outer.buffer_weight_bytes,
                 outer.buffer_weight_blocks,
-                outer.buffer_copies,
-                outer.buffer_resident_bytes
+                if outer.buffer_weight_blocks == 1 {
+                    ""
+                } else {
+                    "s"
+                },
+                outer.buffer_weight_fills
             )?;
             writeln!(
                 f,
