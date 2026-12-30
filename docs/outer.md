@@ -33,7 +33,8 @@ $$
 | `pipe_regs = --pipe-regs` | 固定 MAC 结果延迟；0 是理想的同拍结果 |
 | `--datapath` | 激活、权重、累加器位宽，同时决定源总线位宽和 DRAM 流量 |
 | `--sram-kb` | 行/列缓冲的容量；决定留住 A 面板、B 面板还是什么都不留 |
-| `--sram-banks` / `--sram-bank-width` / `--sram-ports` | 缓冲的 bank 带宽；决定每拍喂不喂得动阵列 |
+| `--sram-banks` / `--sram-bank-width` / `--sram-ports` | 行缓冲、列缓冲各自的 bank 带宽；决定一拍喂不喂得动阵列 |
+| `--buffer-layout` | 两块缓冲的存放顺序：`packed`（一拍向量连续）或 `tensor`（保持行主序） |
 | `--double-buffer` | 预取是否与计算重叠；决定两段取 $\max$ 还是相加 |
 
 ## 组织方式：每拍做什么、做多少拍
@@ -98,8 +99,9 @@ $$
 
 按输出 tile 记字节：一个 tile 读 $R\times K$ 的 A、$K\times C$ 的 B、写 $R\times C$ 的
 结果，作为一次 DRAM 读和一次写交给与脉动阵列相同的 Ramulator 后端。片上缓冲的容量由
-`--sram-kb` 给定，能留住什么由容量算出来；`--double-buffer` 决定预取是否与计算重叠。
-两者都不改每拍的计算量，只改 stall。
+`--sram-kb` 给定，能留住什么由容量算出来；`--sram-banks` 与 `--buffer-layout` 决定
+一拍喂不喂得动；`--double-buffer` 决定预取是否与计算重叠。三者都不改每拍的计算量，
+只改 stall。
 
 ### 一个 tile 读多少、一共读多少
 
@@ -151,36 +153,61 @@ $p$ 是**双缓冲（ping-pong）的份数**：$p=2$ 时面板与流各留两份
 取数顺序也跟着档位走：面板按行组装载一次，组内每个 column tile 只流一份 B 列块；
 `streaming` 则是每个 tile 各拉一次 A 和 B。写回始终是结尾一次性 $MN\,b_{acc}$。
 
-### 缓冲的另一维：带宽（多 bank）
+### 缓冲的另一维：bank 与 layout
 
-容量决定「留得住什么」，带宽决定「喂不喂得动」。阵列每拍要从行缓冲读 $R$ 个激活、从
-列缓冲读 $C$ 个权重，而缓冲是多 bank 的，一拍能给出
+容量决定「留得住什么」，bank 决定「一拍喂不喂得动」，layout 决定「一拍那几个字落在
+哪几个 bank」。行缓冲与列缓冲是**两套独立的 bank 阵列**：各有 `--sram-banks` 个 bank、
+每 bank `--sram-bank-width` 字节、`--sram-ports` 个端口，一拍从两块各读一个向量，等的是
+较慢的那块。
 
-$$
-B_{\text{buf}}=\text{banks}\times\text{word}\times\text{ports}
-$$
-
-够宽才一拍一发；不够就每 $f$ 拍才发得了一次外积：
+向量在缓冲里连续时（`--buffer-layout packed`，默认），一次外积要
 
 $$
-f=\left\lceil\frac{R\,b_a+C\,b_w}{B_{\text{buf}}}\right\rceil
+w_A=\left\lceil\frac{R\,b_a}{\text{word}}\right\rceil,\qquad
+w_B=\left\lceil\frac{C\,b_w}{\text{word}}\right\rceil
 $$
 
-多出来的 $(f-1)\,T_{\text{issue}}$ 就是等缓冲的 stall。$128^3$、$8\times8$、fp32 一拍要
-$8\times4+8\times4=64$ B：
+个字；$N_b$ 个 bank 每拍各出一个字，于是
 
-| `--sram-banks`（word 16 B、1 port） | 缓冲带宽 | $f$ | compute | stall | 总周期 |
-|---|---|---|---|---|---|
-| 0（默认，视为不限） | — | 1 | 32 767 | 0 | 32 767 |
-| 2 | 32 B/拍 | 2 | 32 767 | 32 768 | 65 535 |
-| 4 | 64 B/拍 | 1 | 32 767 | 0 | 32 767 |
-| 2 且 `--sram-ports 2` | 64 B/拍 | 1 | 32 767 | 0 | 32 767 |
+$$
+f=\max\left(\left\lceil\frac{w_A}{N_b P_p}\right\rceil,\
+\left\lceil\frac{w_B}{N_b P_p}\right\rceil\right)
+$$
 
-三条推论：bank 数与 word 宽是「够不够喂一拍」的问题，与容量无关——$32\times32$ 的 fp32
-阵列一拍要 256 B，正好是 16 bank × 16 B；加 port 与加 bank 在这条式子里等价；它和等
-DRAM 的 stall 取 $\max$，两者互不叠加。$1024^3$、$16\times16$、fp16 在 512 KiB 下别的
-不动、只把 bank 从 16 降到 2（64 B → 32 B/拍），总周期就从 4 194 303 翻到 8 388 607、
-615 → 307 GOPS——阵列在等自己的缓冲，DRAM 反而闲着。
+多出来的 $(f-1)T_{\text{issue}}$ 就是等缓冲的 stall，并与等 DRAM 的 stall 取 $\max$。
+
+`packed` 是硬件要配的那一半：激活缓冲按归约轴存，一拍读的那一列是连续地址；权重缓冲
+按行存，一拍读的那一行同样连续。换成 `--buffer-layout tensor`，两块缓冲保持 DRAM 的
+行主序——权重那一行仍连续，激活那一列却变成每行取一个元素、相邻两个相隔 $K b_a$：
+$R$ 个字落在同一个 bank 上（只要 $K b_a/\text{word}$ 是 bank 数的整数倍），bank 再多也
+只能一个一个字排队。$128^3$、$8\times8$、fp32、16 B 字：
+
+| `--sram-banks` | layout | 字数 A + B | $f$ | compute | stall | 总周期 |
+|---|---|---|---|---|---|---|
+| 0（默认，视为不限） | packed | 2 + 2 | 1 | 32 767 | 0 | 32 767 |
+| 1 | packed | 2 + 2 | 2 | 32 767 | 32 768 | 65 535 |
+| 2 | packed | 2 + 2 | 1 | 32 767 | 0 | 32 767 |
+| 2 且 `--sram-ports 2` | packed | 2 + 2 | 1 | 32 767 | 0 | 32 767 |
+| 3 | tensor | 8 + 2 | 3 | 32 767 | 65 536 | 98 303 |
+| 8 | tensor | 8 + 2 | 8 | 32 767 | 229 376 | 262 143 |
+| 16 | tensor | 8 + 2 | 8 | 32 767 | 229 376 | 262 143 |
+
+三点读法：
+
+1. **packed 下 2 个 bank 就够**：一拍每个向量只有 2 个字（$8\times4$ B），一个 bank
+   出一个字，2 bank 正好；4 bank、2 bank × 2 port 都是同一拍。把两块缓冲当一块共享池、
+   按 $R b_a+C b_w$ 对总带宽去算，才会得出「4 bank 才够」。
+2. **tensor 下 bank 数与冲突无关**：8 个激活相隔 $512$ B，即 32 个字，32 是 8 和 16 的
+   倍数，全落在同一个 bank，8 bank 与 16 bank 都是 8 拍；只有 3 这类与 32 互质的 bank
+   数才会把 8 个字摊到 3 个 bank（3 拍）。bank 多不等于喂得动，先要把向量存对。
+3. **port 只加宽同一个 bank**：tensor 的 8 个字叠在一个 bank，`--sram-ports 2` 把 8 拍
+   压到 4 拍；packed 的 2 个字本来就分在两个 bank，加 port 没有可加的地方。
+
+换大 GEMM 也一样：$1024^3$、$16\times16$、fp16、512 KiB 下别的不动、只开 bank，packed
+的 1 bank 是 2 拍（4 194 303 → 8 388 607、615 → 307 GOPS），2 bank 就是一拍；tensor 的
+16 bank 是 16 拍，只剩 38.4 GOPS——阵列在等自己的缓冲，DRAM 反而闲着。$32\times32$ 的
+fp32 一拍每个向量 8 个字，packed 要 8 bank 才一拍；1 bank 时 $f=8$，但 $128^3$ 上它只把
+总周期从 16 359 推到 16 383——等 DRAM 的那 14 312 拍更大，两者取 $\max$ 而不是相加。
 
 ### 累加器在寄存器里
 
@@ -197,9 +224,11 @@ T_{\text{total}}=\max\left(f\,T_{\text{compute}},\ \frac{D_{\text{read}}+D_{\tex
 \qquad(\text{双缓冲})
 $$
 
-$f$ 是上一节的供数倍数（缓冲够宽时恒为 1）。单缓冲把每次填充串到吃它的那个 tile 前面，
+$f$ 是「bank 与 layout」那一节的供数倍数（bank 够宽、向量存对时恒为 1）。单缓冲把每次
+填充串到吃它的那个 tile 前面，
 两段相加：$T=f\,T_{\text{compute}}+D/B_{\text{dram}}$。双缓冲只让预取盖住计算，**不改流量**；
-流量由档位决定，档位由容量决定，能不能按拍喂上则由 bank 带宽决定——三件事互相独立。
+流量由档位决定，档位由容量决定，能不能按拍喂上则由 bank 带宽与 layout 决定——三件事
+互相独立。
 
 ### 实测：容量加在哪一段最值
 
@@ -255,7 +284,8 @@ $$
 散得更开、行命中更好，实测有效带宽约 25 B/拍，所以小阵列的实测比值比公式更低。
 
 缓冲把这条式子换掉：留住的算子不再按拍消费，DRAM 只负责把块填进缓冲，真正要喂的只有
-流过的那一份（阵列每拍仍要读 $R+C$ 个操作数，但那落在缓冲的 bank 带宽上，见上一节）。
+流过的那一份（阵列每拍仍要读 $R+C$ 个操作数，但那落在缓冲的 bank 带宽上，见
+「bank 与 layout」一节）。
 判据于是从 $(R+C)b$ 变成唯一数据的算术强度
 
 $$

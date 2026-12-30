@@ -103,9 +103,9 @@ DRAM 事务的字节数（默认 64 B）。
 | 一拍退休 | 一行 demand，每端口 1 个元素 | 一个 beat：$V\cdot N_{\text{PE}}\cdot p$ MAC | 一次外积：$R\cdot C$ MAC |
 | 归约维去哪 | `ws` / `is` 进阵列，`os` 在 fold 内流过 | 折成 $I$ 个 beat | 摊进发射槽，共 $K$ 拍 |
 | 换 tile 的代价 | $H+W-2$ 拍波前（注水 + 排空） | $R_{\text{pipe}}+O_{\text{tile}}$ 拍 | 无，只在结尾付一次 $R_{\text{pipe}}$ |
-| 片上访存粒度 | 逐元素 → $L$ 字节行 | 整 tile 字节 ÷ TCDM 带宽 | 整 tile 字节 ÷ DRAM，容量按面板切 |
+| 片上访存粒度 | 逐元素 → $L$ 字节行 | 整 tile 字节 ÷ TCDM 带宽 | 整 tile 字节 ÷ DRAM；容量切面板，bank 按一拍的两个向量打分 |
 | 复用瓶颈 | 驻留操作数能否覆盖另一维：`ws` 权重被淘汰，stall 2×；`ws-is` 只读唯一数据，11% | 每个 tile 重读 $B$，stall 3× | 复用全由缓冲容量买：512 KiB 时 $B$ 只重读 10 次、stall 归零；装不下面板就每 tile 重读 $A$、$B$，stall 4× |
-| 额外代价 | bank 冲突、split-$K$ 归约、布局转换 | tile 流超过计算周期时挨饿 | 无 |
+| 额外代价 | bank 冲突、split-$K$ 归约、布局转换 | tile 流超过计算周期时挨饿 | 缓冲 bank 冲突（`--buffer-layout` 不配对时向量跨步取字）、面板装不下时的重读 |
 | $K=1$ 的启动代价 | 理想值的 19 倍 | 3 倍 | 1 倍，贴住下界 |
 | 等面积 $1024^3$ | 529 GOPS | 149 GOPS | 615 GOPS |
 

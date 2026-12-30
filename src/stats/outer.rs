@@ -38,13 +38,30 @@ pub struct OuterProductStats {
     pub weight_bytes: u64,
     /// Operand bytes one issue takes out of the row/column buffers per cycle.
     pub feed_bytes_per_cycle: u64,
-    /// Buffer read bandwidth of the bank model; `0` when the banks are off and
-    /// the buffer is treated as unbounded.
+    /// Read bandwidth of one banked buffer; `0` when the banks are off and the
+    /// buffers are treated as unbounded.
     pub buffer_bandwidth_b: u64,
     /// Cycles one outer product waits for the buffers; `1` when they keep up.
     pub feed_cycles: u64,
     /// Cycles lost to the buffer being narrower than one cycle's demand.
     pub feed_stall_cycles: u64,
+    /// Storage order of the two operand buffers: `packed` or `tensor`.
+    pub buffer_layout: String,
+    /// Banks per buffer: the row buffer and the column buffer each have this
+    /// many, they are not one shared pool.
+    pub buffer_banks: usize,
+    /// Ports per bank.
+    pub buffer_ports: usize,
+    /// Words of `--sram-bank-width` bytes one issue's activation column touches.
+    pub feed_words_act: u64,
+    /// Words one issue's weight row touches.
+    pub feed_words_weight: u64,
+    /// Cycles the row buffer needs for one issue.
+    pub feed_cycles_act: u64,
+    /// Cycles the column buffer needs for one issue.
+    pub feed_cycles_weight: u64,
+    /// Most words one bank served in any single cycle.
+    pub feed_peak_bank_load: usize,
     /// Accumulator registers of one tile: one per PE, outside the shared buffer.
     pub accum_bytes: u64,
 }

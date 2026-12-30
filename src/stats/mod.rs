@@ -344,9 +344,27 @@ impl std::fmt::Display for Stats {
             )?;
             writeln!(
                 f,
-                "  outer feed         : {} B/cycle demand, {} B/cycle from banks (x{})",
-                outer.feed_bytes_per_cycle, outer.buffer_bandwidth_b, outer.feed_cycles
+                "  outer feed         : {} B/cycle demand, {} + {} words of {} B, {} layout",
+                outer.feed_bytes_per_cycle,
+                outer.feed_words_act,
+                outer.feed_words_weight,
+                self.sram_bank_width_b,
+                outer.buffer_layout
             )?;
+            if outer.buffer_banks > 0 {
+                writeln!(
+                    f,
+                    "  outer banks        : {}{} x {} port per buffer, act x{} / weight x{} -> feed x{}",
+                    outer.buffer_banks,
+                    if outer.buffer_banks == 1 { " bank" } else { " banks" },
+                    outer.buffer_ports,
+                    outer.feed_cycles_act,
+                    outer.feed_cycles_weight,
+                    outer.feed_cycles
+                )?;
+            } else {
+                writeln!(f, "  outer banks        : off, feed x{}", outer.feed_cycles)?;
+            }
             writeln!(
                 f,
                 "  outer accumulators : {} B of registers per tile, outside --sram-kb",

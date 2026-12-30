@@ -14,7 +14,7 @@ pub mod presets;
 
 use serde::{Deserialize, Serialize};
 
-use crate::config::ElemWidth;
+use crate::config::{BufferLayout, ElemWidth};
 
 pub use presets::{OuterPreset, OUTER_PRESETS};
 
@@ -134,6 +134,45 @@ impl OuterProductConfig {
     /// touched every cycle. Only the final drain of a tile leaves it.
     pub fn accum_bytes(&self, acc: ElemWidth) -> u64 {
         acc.bytes(self.rows as u64 * self.cols as u64)
+    }
+
+    /// Byte addresses of the `rows` activations one issue reads, inside the
+    /// activation buffer that holds this tile's `rows x k` block.
+    ///
+    /// `Packed` stores the block reduction-major, so the cycle's column is a
+    /// contiguous vector; `Tensor` keeps the block's row-major order, so the
+    /// column is one element per row, `k` elements apart — the difference the
+    /// bank model sees as `ceil(rows * b_a / word)` words versus `rows` words.
+    /// `step` is which reduction step of the block this cycle reads.
+    pub fn activation_feed_addresses(
+        &self,
+        layout: BufferLayout,
+        k: usize,
+        step: usize,
+        act: ElemWidth,
+    ) -> Vec<u64> {
+        let bits = act.bits as u64;
+        (0..self.rows as u64)
+            .map(|row| {
+                let index = match layout {
+                    BufferLayout::Packed => step as u64 * self.rows as u64 + row,
+                    BufferLayout::Tensor => row * k as u64 + step as u64,
+                };
+                index * bits / 8
+            })
+            .collect()
+    }
+
+    /// Byte addresses of the `cols` weights one issue reads, inside the weight
+    /// buffer that holds the tile's `k x cols` block.
+    ///
+    /// A weight row is contiguous in both storage orders — `B` is stored by its
+    /// own rows either way — so this does not depend on `--buffer-layout`.
+    pub fn weight_feed_addresses(&self, step: usize, weight: ElemWidth) -> Vec<u64> {
+        let bits = weight.bits as u64;
+        (0..self.cols as u64)
+            .map(|col| (step as u64 * self.cols as u64 + col) * bits / 8)
+            .collect()
     }
 
     /// Which of the operands is held on chip, and how much of it, decided from
@@ -408,6 +447,26 @@ mod tests {
         assert_eq!(outer.feed_bytes_per_cycle(fp32, fp32), 256);
         // Accumulators sit in the lanes as registers, outside --sram-kb.
         assert_eq!(outer.accum_bytes(fp32), 4096);
+    }
+
+    #[test]
+    fn the_buffer_layout_decides_where_a_vector_lands() {
+        let outer = OuterProductConfig::default();
+        let fp32 = ElemWidth::plain(ElemType::Fp32);
+        // Packed: the activation column of k = 3 is 32 contiguous fp32 values,
+        // so one 16 B word holds four of them.
+        let packed = outer.activation_feed_addresses(BufferLayout::Packed, 128, 3, fp32);
+        assert_eq!(packed.len(), 32);
+        assert_eq!(packed[0], 3 * 32 * 4);
+        assert_eq!(packed[1] - packed[0], 4);
+        // Tensor order: the same column is one element per row, a whole k apart.
+        let tensor = outer.activation_feed_addresses(BufferLayout::Tensor, 128, 3, fp32);
+        assert_eq!(tensor[0], 3 * 4);
+        assert_eq!(tensor[1] - tensor[0], 128 * 4);
+        // A weight row is contiguous either way.
+        let weights = outer.weight_feed_addresses(3, fp32);
+        assert_eq!(weights[0], 3 * 32 * 4);
+        assert_eq!(weights[7] - weights[6], 4);
     }
 
     #[test]

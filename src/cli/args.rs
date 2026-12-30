@@ -120,6 +120,8 @@ pub(crate) struct Common {
     #[arg(long)]
     sram_kb: Option<usize>,
     /// On-chip SRAM logical channels (banks); 0 keeps the capacity-only model.
+    /// The outer-product family has one bank array per operand buffer, so this
+    /// is the bank count of the row buffer and of the column buffer.
     #[arg(long)]
     sram_banks: Option<usize>,
     /// Bytes per bank word.
@@ -138,6 +140,11 @@ pub(crate) struct Common {
     /// port band.
     #[arg(long)]
     layout: Option<String>,
+    /// Storage order of the outer-product row/column buffers: `packed` keeps
+    /// each cycle's broadcast vector contiguous, `tensor` keeps the block's
+    /// row-major order (an activation column then strides `k` elements).
+    #[arg(long)]
+    buffer_layout: Option<String>,
     /// How requests reach the DRAM channels: `interleave` rotates cache lines
     /// over the controllers by their address bits, `layout` pins every layout
     /// group to one controller and needs no interleaving.
@@ -402,6 +409,9 @@ impl Common {
         }
         if let Some(l) = &self.layout {
             cfg.memory.layout = l.parse()?;
+        }
+        if let Some(l) = &self.buffer_layout {
+            cfg.memory.buffer_layout = l.parse()?;
         }
         if let Some(b) = &self.dram_bind {
             cfg.memory.dram_bind = b.parse()?;

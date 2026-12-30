@@ -25,6 +25,8 @@ pub(crate) struct CycleCost {
     pub peak_load: usize,
     /// Distinct banks touched.
     pub touched: usize,
+    /// Distinct bank words the accesses collapse onto.
+    pub words: usize,
 }
 
 impl Banks {
@@ -56,12 +58,14 @@ impl Banks {
                 cycles: 1,
                 peak_load: 0,
                 touched: 0,
+                words: 0,
             };
         }
         self.words.clear();
         self.words.extend(addrs.iter().map(|&a| a / self.width_b));
         self.words.sort_unstable();
         self.words.dedup();
+        let words = self.words.len();
 
         let mut touched = 0usize;
         for i in 0..self.words.len() {
@@ -88,6 +92,7 @@ impl Banks {
             cycles,
             peak_load: peak,
             touched,
+            words,
         }
     }
 }

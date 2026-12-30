@@ -6,8 +6,8 @@
 //! the configured fixed MAC latency after the last issue. The off-chip side
 //! uses the same Ramulator backend as the other implementation families.
 
-use crate::config::{BufferTier, OuterProductConfig, SimConfig};
-use crate::sim::memory::{Dram, ReadBuffer, WriteBuffer};
+use crate::config::{BufferTier, ElemWidth, OuterProductConfig, SimConfig};
+use crate::sim::memory::{Banks, Dram, ReadBuffer, WriteBuffer};
 use crate::sim::Error;
 use crate::stats::{OuterProductStats, Stats};
 use crate::workload::Gemm;
@@ -21,6 +21,81 @@ fn div_ceil(a: u64, b: u64) -> u64 {
     } else {
         (a + b - 1) / b
     }
+}
+
+/// Cycles each operand buffer needs for one issue, plus what one cycle touches.
+#[derive(Debug, Clone, Copy, Default)]
+struct FeedCost {
+    act_cycles: u64,
+    weight_cycles: u64,
+    act_words: u64,
+    weight_words: u64,
+    peak_bank_load: usize,
+}
+
+/// How long the two banked buffers take to feed one outer product.
+///
+/// The row buffer and the column buffer are separate bank arrays, each with
+/// `--sram-banks` banks, so each is scored on its own and one issue waits for
+/// the slower of the two. Where a cycle's vector lands is up to
+/// `--buffer-layout`: a packed vector spreads over consecutive bank words, a
+/// tensor-order activation column strides `k` elements and piles up on one bank.
+/// The pattern shifts with `k` (block groups, partial words), so the reported
+/// cost is the worst sample of one period rather than one fixed formula.
+fn feed_cost(
+    cfg: &SimConfig,
+    outer: &OuterProductConfig,
+    k: usize,
+    act: ElemWidth,
+    weight: ElemWidth,
+) -> FeedCost {
+    let sram = cfg.memory.sram;
+    let mut act_banks = Banks::new(sram.banks, sram.bank_width_b, sram.ports);
+    let mut weight_banks = Banks::new(sram.banks, sram.bank_width_b, sram.ports);
+    // One period of the address pattern: `k` advances by one element per step
+    // and the banks repeat every `banks` words.
+    let word = sram.bank_width_b.max(1) as u64;
+    let elem_bits = act.bits.max(weight.bits).max(1) as u64;
+    let per_word = (word * 8 / elem_bits).max(1) as usize;
+    let samples = k
+        .min(per_word.saturating_mul(sram.banks.max(1)))
+        .clamp(1, 512);
+    let mut cost = FeedCost {
+        act_cycles: 1,
+        weight_cycles: 1,
+        ..FeedCost::default()
+    };
+    for sample in 0..samples {
+        let activations = outer.activation_feed_addresses(cfg.memory.buffer_layout, k, sample, act);
+        let weights = outer.weight_feed_addresses(sample, weight);
+        let act_cost = act_banks.score(&activations);
+        let weight_cost = weight_banks.score(&weights);
+        if act_cost.cycles > cost.act_cycles
+            || (act_cost.cycles == cost.act_cycles && act_cost.words as u64 > cost.act_words)
+        {
+            cost.act_cycles = act_cost.cycles;
+            cost.act_words = act_cost.words as u64;
+        }
+        if weight_cost.cycles > cost.weight_cycles
+            || (weight_cost.cycles == cost.weight_cycles
+                && weight_cost.words as u64 > cost.weight_words)
+        {
+            cost.weight_cycles = weight_cost.cycles;
+            cost.weight_words = weight_cost.words as u64;
+        }
+        cost.peak_bank_load = cost
+            .peak_bank_load
+            .max(act_cost.peak_load)
+            .max(weight_cost.peak_load);
+    }
+    // `--sram-banks 0` keeps the historical capacity-only model: the words are
+    // still reported, but no cycle is ever spent waiting for them.
+    if !sram.enabled() {
+        cost.act_cycles = 1;
+        cost.weight_cycles = 1;
+        cost.peak_bank_load = 0;
+    }
+    cost
 }
 
 /// Fetch one buffer fill: `groups` are the byte counts of the layout groups the
@@ -161,17 +236,12 @@ pub(crate) fn simulate(
     write_buffer.record(written.requests, dram.tx_bytes());
     dram.wait(TAG_OUTPUT)?;
     dram.flush()?;
-    // The array reads one activation column and one weight row out of the
-    // buffers every cycle. A banked buffer delivers `banks x word x ports` per
-    // cycle, so a narrow buffer issues one outer product every `feed_cycles`
-    // cycles; `--sram-banks 0` keeps the buffer unbounded, as before.
+    // The array reads one activation column and one weight row out of the two
+    // buffers every cycle. Each buffer is banked, so a cycle waits for the
+    // slower one; `--sram-banks 0` keeps both unbounded, as before.
     let feed_bytes = outer.feed_bytes_per_cycle(widths.act, widths.weight);
-    let bank_bytes = cfg.memory.sram.bandwidth() as u64;
-    let feed_cycles = if bank_bytes == 0 {
-        1
-    } else {
-        div_ceil(feed_bytes.max(1), bank_bytes)
-    };
+    let feed = feed_cost(cfg, outer, gemm.k, widths.act, widths.weight);
+    let feed_cycles = feed.act_cycles.max(feed.weight_cycles);
     let feed_stall = issues * (feed_cycles - 1);
     // With a second buffer the next block is in flight while the current one is
     // consumed, so only the part the tile loop cannot hide is a stall; with a
@@ -205,9 +275,17 @@ pub(crate) fn simulate(
         act_bytes: plan.act_bytes,
         weight_bytes: plan.weight_bytes,
         feed_bytes_per_cycle: feed_bytes,
-        buffer_bandwidth_b: bank_bytes,
+        buffer_bandwidth_b: cfg.memory.sram.bandwidth() as u64,
         feed_cycles,
         feed_stall_cycles: feed_stall,
+        buffer_layout: cfg.memory.buffer_layout.as_str().to_string(),
+        buffer_banks: cfg.memory.sram.banks,
+        buffer_ports: cfg.memory.sram.ports.max(1),
+        feed_words_act: feed.act_words,
+        feed_words_weight: feed.weight_words,
+        feed_cycles_act: feed.act_cycles,
+        feed_cycles_weight: feed.weight_cycles,
+        feed_peak_bank_load: feed.peak_bank_load,
         accum_bytes: outer.accum_bytes(widths.acc),
     });
 
@@ -227,4 +305,76 @@ pub(crate) fn simulate(
         cfg.memory.mem_clock_ratio,
     );
     Ok(stats)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::config::{BufferLayout, Datapath, Implementation, MemoryConfig, SramConfig};
+
+    /// Feed cost of an `rows x cols` array on a `k`-deep tile, with the two
+    /// buffers given `banks` banks of 16 B and one port each.
+    fn cost(
+        rows: usize,
+        cols: usize,
+        k: usize,
+        banks: usize,
+        ports: usize,
+        layout: BufferLayout,
+    ) -> FeedCost {
+        let outer = OuterProductConfig {
+            rows,
+            cols,
+            pipe_regs: 0,
+        };
+        let mut cfg = SimConfig::new(Implementation::OuterProduct(outer), MemoryConfig::default());
+        cfg.memory.datapath = Datapath::Fp32;
+        cfg.memory.sram = SramConfig {
+            banks,
+            bank_width_b: 16,
+            ports,
+            phase_words: 0,
+        };
+        cfg.memory.buffer_layout = layout;
+        let widths = cfg.memory.widths();
+        feed_cost(&cfg, &outer, k, widths.act, widths.weight)
+    }
+
+    #[test]
+    fn a_packed_vector_moves_as_one_band_of_words() {
+        // 8 fp32 per vector is 32 B, two 16 B words, in each buffer.
+        let off = cost(8, 8, 128, 0, 1, BufferLayout::Packed);
+        assert_eq!((off.act_cycles, off.weight_cycles), (1, 1));
+        assert_eq!((off.act_words, off.weight_words), (2, 2));
+        // One bank serves a word per cycle, so two words take two cycles.
+        let narrow = cost(8, 8, 128, 1, 1, BufferLayout::Packed);
+        assert_eq!((narrow.act_cycles, narrow.weight_cycles), (2, 2));
+        // Two banks per buffer already keep up with both vectors.
+        let wide = cost(8, 8, 128, 2, 1, BufferLayout::Packed);
+        assert_eq!((wide.act_cycles, wide.weight_cycles), (1, 1));
+        assert_eq!(wide.peak_bank_load, 1);
+    }
+
+    #[test]
+    fn a_tensor_order_column_costs_one_word_per_row() {
+        // K = 128 fp32 rows are 512 B apart, so all eight activations land on
+        // the same bank and no bank count in this test can spread them.
+        let stuck = cost(8, 8, 128, 16, 1, BufferLayout::Tensor);
+        assert_eq!(stuck.act_words, 8);
+        assert_eq!(stuck.act_cycles, 8);
+        // The weight row is contiguous in either order.
+        assert_eq!((stuck.weight_words, stuck.weight_cycles), (2, 1));
+        // Ports widen the one busy bank instead of spreading it.
+        let ported = cost(8, 8, 128, 16, 2, BufferLayout::Tensor);
+        assert_eq!(ported.act_cycles, 4);
+    }
+
+    #[test]
+    fn a_wider_array_needs_more_banks_for_the_same_vector() {
+        // 32 fp32 per vector is 128 B, eight words: four banks are two cycles.
+        let four = cost(32, 32, 128, 4, 1, BufferLayout::Packed);
+        assert_eq!((four.act_cycles, four.weight_cycles), (2, 2));
+        let eight = cost(32, 32, 128, 8, 1, BufferLayout::Packed);
+        assert_eq!((eight.act_cycles, eight.weight_cycles), (1, 1));
+    }
 }

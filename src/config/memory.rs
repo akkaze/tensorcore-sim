@@ -52,6 +52,59 @@ impl SramConfig {
     }
 }
 
+/// Storage order of the outer-product family's two operand buffers.
+///
+/// Every cycle reads one activation column and one weight row out of a banked
+/// row buffer and a banked column buffer, so what decides whether the banks can
+/// serve that cycle is *where the vector sits* in its buffer, not how many
+/// banks there are. A vector packed along the broadcast axis spreads over
+/// consecutive bank words; a vector left in tensor order strides through memory
+/// and piles up on one bank.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub enum BufferLayout {
+    /// Each cycle's broadcast vector is stored contiguously: the activation
+    /// buffer is reduction-major (its column is the fastest axis) and the
+    /// weight buffer keeps its rows. One issue's activation vector touches
+    /// `ceil(rows * b_a / word)` words, its weight vector `ceil(cols * b_w / word)`.
+    #[default]
+    Packed,
+    /// Both buffers keep their blocks' row-major order, so an activation
+    /// column is one element per word, `k * b_a` bytes apart. A weight row is
+    /// contiguous either way, because `B` is stored by its own rows.
+    Tensor,
+}
+
+impl BufferLayout {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::Packed => "packed",
+            Self::Tensor => "tensor",
+        }
+    }
+}
+
+impl std::fmt::Display for BufferLayout {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromStr for BufferLayout {
+    type Err = String;
+
+    /// Accepts `packed` (also `vector`, `broadcast`) and `tensor` (also `row`,
+    /// `natural`).
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        match s.trim().to_ascii_lowercase().as_str() {
+            "packed" | "vector" | "broadcast" | "column" => Ok(Self::Packed),
+            "tensor" | "row" | "natural" | "blocked" => Ok(Self::Tensor),
+            other => Err(format!(
+                "unknown buffer layout `{other}` (expected packed | tensor)"
+            )),
+        }
+    }
+}
+
 /// Address generation for one systolic implementation.
 ///
 /// Layout is a hardware choice, not a graph-wide invariant. Each blocked form
@@ -800,6 +853,27 @@ mod tests {
         assert_eq!(DramBind::Layout.slab_bits(32), Some(5));
         assert_eq!(DramBind::Layout.slab_bits(24), Some(5));
         assert_eq!(DramBind::Interleave.slab_bits(32), None);
+    }
+
+    #[test]
+    fn buffer_layout_parsing() {
+        assert_eq!(
+            "packed".parse::<BufferLayout>().unwrap(),
+            BufferLayout::Packed
+        );
+        assert_eq!(
+            "vector".parse::<BufferLayout>().unwrap(),
+            BufferLayout::Packed
+        );
+        assert_eq!(
+            "tensor".parse::<BufferLayout>().unwrap(),
+            BufferLayout::Tensor
+        );
+        assert_eq!("row".parse::<BufferLayout>().unwrap(), BufferLayout::Tensor);
+        assert_eq!(BufferLayout::default(), BufferLayout::Packed);
+        assert_eq!(BufferLayout::Packed.to_string(), "packed");
+        assert_eq!(BufferLayout::Tensor.to_string(), "tensor");
+        assert!("strided".parse::<BufferLayout>().is_err());
     }
 
     #[test]

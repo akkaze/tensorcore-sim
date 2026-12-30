@@ -43,11 +43,12 @@ tensorcore <COMMAND>
 
 | 参数 | 默认值 | 说明 |
 |------|--------|------|
-| `--sram-banks` | `0`（关闭） | SRAM 逻辑通道（bank）数 $N_b$；`0` 表示只按容量建模 |
+| `--sram-banks` | `0`（关闭） | SRAM 逻辑通道（bank）数 $N_b$；`0` 表示只按容量建模。外积的行缓冲与列缓冲各有 $N_b$ 个 bank |
 | `--sram-bank-width` | `16` | 每个 bank 的字宽 $W_b$（字节），建议取 $\tau\cdot b$ |
 | `--sram-ports` | `1` | 每个 bank 每拍能服务的字数 $P_p$ |
-| `--sram-phase` | `0` | 相邻操作数基址相差多少 bank 字：`0` 三者同基址（历史口径），非 0 时按 ifmap / filter / ofmap 依次后移 |
+| `--sram-phase` | `0` | 相邻操作数基址相差多少 bank 字：`0` 三者同基址（历史口径），非 0 时按 ifmap / filter / ofmap 依次后移；只对脉动阵列的三算子共享池有效 |
 | `--layout` | `contiguous` | `contiguous`（连续串行）；`channel[:tau]`（通道分块，对应 PE 列组向量）；`token[:tau]`（token 分块，对应 PE 行组向量）；`skewed[:tau]`（通道分块并对 token 做相位旋转，对应对角波前）。裸写分块名时逐操作数自动 $\tau=W_b/b$，`:<tau>` 固定宽度 |
+| `--buffer-layout` | `packed` | 外积两块缓冲的存放顺序：`packed` 让一拍读的激活列、权重行连续存放；`tensor` 保持块的行主序（激活列按 $K$ 跨步取字） |
 | `--clusters` | `1` | 计算集群数 $P$，共享同一条片外带宽 |
 | `--split` | `n` | 集群切分轴：`m`（权重按集群复制）/ `n`（激活复制）/ `k`（partial 归约） |
 
@@ -57,6 +58,10 @@ tensorcore gemm --m 128 --n 2048 --k 2048 --height 32 --width 32 \
     --dram-channels 8 \
     --sram-banks 8 --sram-bank-width 16 --layout channel:8 \
     --clusters 4 --split n
+
+# 外积：行/列缓冲各 4 个 bank，向量打包存放，32x32 int8
+tensorcore gemm --impl outer --height 32 --width 32 \
+    --m 128 --n 128 --k 128 --datapath int8 --sram-banks 4 --buffer-layout packed
 ```
 
 ## 归约 `--reduction` / `--adder-trees` / `--adder-fanin`

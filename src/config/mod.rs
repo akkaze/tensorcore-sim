@@ -18,7 +18,8 @@ use std::path::PathBuf;
 
 pub use datapath::{Datapath, ElemType, ElemWidth, OperandWidths};
 pub use memory::{
-    DramBind, GroupBalance, Lanes, Layouts, Reduction, SplitAxis, SramConfig, TensorLayout,
+    BufferLayout, DramBind, GroupBalance, Lanes, Layouts, Reduction, SplitAxis, SramConfig,
+    TensorLayout,
 };
 pub use mx::{MxConfig, MxFormat, MxPreset, MX_PRESETS};
 pub use outer::{BufferPlan, BufferTier, OuterPreset, OuterProductConfig, OUTER_PRESETS};
@@ -145,6 +146,10 @@ pub struct MemoryConfig {
     /// reduction axis stays contiguous inside a port band, which the operands
     /// reach on different dimensions.
     pub layout: Layouts,
+    /// Storage order of the outer-product family's row and column buffers.
+    /// Decides whether one issue's broadcast vector spreads over consecutive
+    /// bank words or strides through them.
+    pub buffer_layout: BufferLayout,
     /// Whether the channels are picked by the address bits of one contiguous
     /// span or by the layout group of every slice.
     pub dram_bind: DramBind,
@@ -176,6 +181,7 @@ impl Default for MemoryConfig {
             sram_kb: 256,
             sram: SramConfig::default(),
             layout: Layouts::default(),
+            buffer_layout: BufferLayout::default(),
             dram_bind: DramBind::Interleave,
             lanes: Lanes::default(),
             reduction: Reduction::default(),

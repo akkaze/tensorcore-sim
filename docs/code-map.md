@@ -19,14 +19,15 @@
 | DRAM 后端 | `src/sim/memory/dram.rs`、`dram_config.rs` | Ramulator 注入、通道与交错 |
 | 读写缓冲 | `src/sim/memory/read_buffer.rs`、`write_buffer.rs` | 未命中排队与反压 |
 | MX tensor core | `src/sim/mx/` | TCDM 流带宽、量化 |
-| 广播外积 | `src/sim/outer/` | 无 bank 层，直接对 DRAM 记账 |
+| 广播外积 | `src/sim/outer/` | 每拍向两块 banked 缓冲取一个向量，再对 DRAM 记账 |
 | 对外 API 与报告 | `src/lib.rs`、`src/sim/mod.rs` | 公共类型、统计字段 |
 
 ## 三处容易找错的地方
 
-- **bank 打分**：模型在 `src/sim/memory/sram/banks.rs`，但只由脉动引擎实例化。MX 走
-  TCDM 的流带宽，广播外积直接对 DRAM 记账，两者都没有 bank 冲突这一层——所以
-  `--sram-banks` 只在 `--impl systolic` 下有可见效果。
+- **bank 打分**：模型在 `src/sim/memory/sram/banks.rs`。脉动引擎按一拍的行访问集打分，
+  外积按一拍的两个广播向量分别打分（`src/sim/outer/`，两块缓冲各自一套 bank），MX 走
+  TCDM 的流带宽、没有 bank 这一层。三者中只有脉动把 `--sram-phase` 用在三个算子的
+  基址上；外积用 `--buffer-layout` 决定向量在缓冲里的落位。
 - **布局与集群**：两者都在脉动实现内部（布局在 `layout.rs`，切分在 `cluster.rs`）；
   MX 与外积按单核、单一布局建模。
 - **报告字段**：`compute_cycles` / `stall_cycles` / `sram_cycles` /
