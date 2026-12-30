@@ -164,6 +164,12 @@ impl Dram {
         self.ram.tck_ns()
     }
 
+    /// Cycles this driver has advanced the memory system; the difference of two
+    /// samples is the wall time a transfer phase occupied.
+    pub(crate) fn ticks(&self) -> u64 {
+        self.ticks
+    }
+
     pub(crate) fn finalize(&mut self) {
         self.ram.finalize();
     }

@@ -66,13 +66,13 @@ DRAM 事务的字节数（默认 64 B）。
 三条带自上而下就是这三族，同一列的三张卡问的是同一件事：
 
 <figure class="fig">
-  <img class="fig-light" src="../assets/family-bands.svg" alt="三条族带并列：脉动（H×W 阵列 / demand 逐拍驱动、K 切成几段轮流算且每段都要重填阵列、复用定生死）、MX（V×N_PE 阵列、点积深度进流水、每 tile 重读 B）、外积（R×C 阵列秩 1 更新、K 整段发出去只留固定延迟、每 tile 重读 A 与 B）；左侧竖排族名与族色条">
-  <img class="fig-dark" src="../assets/family-bands-dark.svg" alt="三条族带并列：脉动（H×W 阵列 / demand 逐拍驱动、K 切成几段轮流算且每段都要重填阵列、复用定生死）、MX（V×N_PE 阵列、点积深度进流水、每 tile 重读 B）、外积（R×C 阵列秩 1 更新、K 整段发出去只留固定延迟、每 tile 重读 A 与 B）；左侧竖排族名与族色条">
+  <img class="fig-light" src="../assets/family-bands.svg" alt="三条族带并列：脉动（H×W 阵列 / demand 逐拍驱动、K 切成几段轮流算且每段都要重填阵列、复用定生死）、MX（V×N_PE 阵列、点积深度进流水、每 tile 重读 B）、外积（R×C 阵列秩 1 更新、K 整段发出去只留固定延迟、缓冲按容量切面板）；左侧竖排族名与族色条">
+  <img class="fig-dark" src="../assets/family-bands-dark.svg" alt="三条族带并列：脉动（H×W 阵列 / demand 逐拍驱动、K 切成几段轮流算且每段都要重填阵列、复用定生死）、MX（V×N_PE 阵列、点积深度进流水、每 tile 重读 B）、外积（R×C 阵列秩 1 更新、K 整段发出去只留固定延迟、缓冲按容量切面板）；左侧竖排族名与族色条">
 </figure>
 
 - 第一列是**阵列与一拍**：脉动要一张 demand 矩阵逐拍喂，MX 是点积阵列按 tile 走流水，外积每拍只做一次秩 1 更新——这一列决定「一拍退休多少」，也就是计算周期的下限。
 - 第二列是**归约维落在哪**：脉动把 $K$ 切成几段（即 fold）轮流算，每换一段，阵列都得先填满、算完再排空，段数越多这种空转越多；MX 把点积深度 $V$ 放进流水，付的是灌满流水的那几拍；外积把整个 $K$ 塞进发射槽、只留一个固定延迟。小 $K$ 与大 $K$ 谁吃亏，差别就在这一列（见下文「小 K 与多段 GEMM」）。
-- 第三列是**瓶颈在哪**：脉动看权重/激活能不能同时驻留（`ws` 淘汰到 2×，`ws-is` 只读唯一数据、11%），MX 每个 tile 重读 $B$，外积每个输出 tile 把 $A$、$B$ 都重读一遍。同一块 $1024^3$ 上三者的 compute 相差不到 5%，差距全在这一列。
+- 第三列是**瓶颈在哪**：脉动看权重/激活能不能同时驻留（`ws` 淘汰到 2×，`ws-is` 只读唯一数据、11%），MX 每个 tile 重读 $B$，外积的复用则全由缓冲容量买——面板装得下就只读唯一数据、stall 归零，装不下才每 tile 重读 $A$、$B$。同一块 $1024^3$ 上三者的 compute 相差不到 5%，差距全在这一列。
 - 三条带左侧的族色只用来区分，不含语义。
 
 ## 三族共性与差异
@@ -85,7 +85,8 @@ DRAM 事务的字节数（默认 64 B）。
 - **同一个数学对象**：三族算的都是 $C=AB$，$K$ 是归约维；输出都按 tile 写回，写回宽度
   恒为累加器位宽。
 - **同一套时间账**：$T=T_{\text{compute}}+T_{\text{stall}}$。compute 由「每拍退休多少 ×
-  多少拍」算出，stall 全部来自缺失请求在 Ramulator 里的真实等待，两者直接相加。
+  多少拍」算出，stall 全部来自缺失请求在 Ramulator 里的真实等待；外积在
+  `--double-buffer` 下把预取与计算重叠，两段取 $\max$ 而不是相加。
 - **同一套访存口径**：元素按位宽折成 cache line、按 $L$ 字节事务发请求；命中不占周期，
   未命中才计 stall；带宽、通道数、交错粒度三族共用同一组旋钮。
 - **同一组外围参数**：SRAM 容量与 bank、数据通路位宽、DRAM 配置都与族无关，换族只换
@@ -102,11 +103,11 @@ DRAM 事务的字节数（默认 64 B）。
 | 一拍退休 | 一行 demand，每端口 1 个元素 | 一个 beat：$V\cdot N_{\text{PE}}\cdot p$ MAC | 一次外积：$R\cdot C$ MAC |
 | 归约维去哪 | `ws` / `is` 进阵列，`os` 在 fold 内流过 | 折成 $I$ 个 beat | 摊进发射槽，共 $K$ 拍 |
 | 换 tile 的代价 | $H+W-2$ 拍波前（注水 + 排空） | $R_{\text{pipe}}+O_{\text{tile}}$ 拍 | 无，只在结尾付一次 $R_{\text{pipe}}$ |
-| 片上访存粒度 | 逐元素 → $L$ 字节行 | 整 tile 字节 ÷ TCDM 带宽 | 整 tile 字节 ÷ DRAM |
-| 复用瓶颈 | 驻留操作数能否覆盖另一维：`ws` 权重被淘汰，stall 2×；`ws-is` 只读唯一数据，11% | 每个 tile 重读 $B$，stall 3× | 每个 tile 重读 $A$、$B$，stall 5× |
+| 片上访存粒度 | 逐元素 → $L$ 字节行 | 整 tile 字节 ÷ TCDM 带宽 | 整 tile 字节 ÷ DRAM，容量按面板切 |
+| 复用瓶颈 | 驻留操作数能否覆盖另一维：`ws` 权重被淘汰，stall 2×；`ws-is` 只读唯一数据，11% | 每个 tile 重读 $B$，stall 3× | 复用全由缓冲容量买：512 KiB 时 $B$ 只重读 5 次、stall 归零；装不下面板就每 tile 重读 $A$、$B$，stall 4× |
 | 额外代价 | bank 冲突、split-$K$ 归约、布局转换 | tile 流超过计算周期时挨饿 | 无 |
 | $K=1$ 的启动代价 | 理想值的 19 倍 | 3 倍 | 1 倍，贴住下界 |
-| 等面积 $1024^3$ | 529 GOPS | 149 GOPS | 96 GOPS |
+| 等面积 $1024^3$ | 529 GOPS | 149 GOPS | 615 GOPS |
 
 前三行说的是「算什么」，中间三行说的是「换 tile 要付多少」，最后两行是实测——条件与
 曲线都在下一节。
@@ -129,33 +130,38 @@ $K$ 都要先把阵列填满、算完再排空，这段空转按段数叠加；M
 $1024\times1024\times1024$ 上的周期构成：
 
 <figure class="fig">
-  <img class="fig-light" src="../assets/arch-cycles.svg" alt="1024 立方 GEMM 上三族的 compute 与 stall：算力段几乎等长，差距全在等 DRAM 的 stall">
-  <img class="fig-dark" src="../assets/arch-cycles-dark.svg" alt="1024 立方 GEMM 上三族的 compute 与 stall：算力段几乎等长，差距全在等 DRAM 的 stall">
+  <img class="fig-light" src="../assets/arch-cycles.svg" alt="1024 立方 GEMM 上三族的 compute 与 stall：算力段几乎等长，外积被面板兜住、stall 为零，另两族的差距在等 DRAM 的 stall">
+  <img class="fig-dark" src="../assets/arch-cycles-dark.svg" alt="1024 立方 GEMM 上三族的 compute 与 stall：算力段几乎等长，外积被面板兜住、stall 为零，另两族的差距在等 DRAM 的 stall">
 </figure>
 
 - **蓝色段几乎等长**：三族算出的 compute 周期相差不到 5%，说明「每拍 256 个 MAC」
   这一层是等价的，差距不来自算力。
-- **差距全在橙色段**：外积的 stall 是 compute 的 5 倍，MX 是 3 倍，脉动 `ws` 是 2 倍，
-  而 `ws-is` 只有 11%。
-- **原因不是带宽而是复用**：外积每个 $16\times16$ 输出 tile 都要把 A、B 重读一遍，
-  MX 每个 tile 重读 B，脉动 `ws` 的权重 tile 在 `M` 循环里被 LRU 反复淘汰；三者
-  读的都是几百 MB，而 `ws-is` 因为两个算子都驻留，只读唯一数据（4 MB）。
+- **外积这一段是零**：512 KiB 下它把 14 个行块的面板钉在片上，$B$ 只重读 5 次、共 12 MB，
+  单通道喂得动，stall 归零——缓存够了，外积没有注水排空，就能跑满 100%。
+- **另两族的橙色段是结构性的**：MX 每个 tile 重读 $B$，stall 是 compute 的 3 倍；脉动
+  `ws` 的权重 tile 在 $M$ 循环里被 LRU 反复淘汰，2 倍；`ws-is` 两个算子都驻留，只读
+  唯一数据（4 MB），压到 11%。
+- **外积的零 stall 是买来的**：把 `--sram-kb` 降到 96 KiB 以下，面板装不下，同一条 GEMM
+  退回每 tile 重读（256 MB），stall 反超 compute 4.4 倍、吞吐掉到 113 GOPS。它的复用不
+  由阵列结构白送，全靠容量换。
 
 同一组配置换三个形状，按同形状下脉动最优变体的吞吐归一化：
 
 <figure class="fig">
-  <img class="fig-light" src="../assets/arch-throughput.svg" alt="三种形状下三族的相对吞吐：方阵脉动领先，decode 三者都远离峰值且排序改变">
-  <img class="fig-dark" src="../assets/arch-throughput-dark.svg" alt="三种形状下三族的相对吞吐：方阵脉动领先，decode 三者都远离峰值且排序改变">
+  <img class="fig-light" src="../assets/arch-throughput.svg" alt="三种形状下三族的相对吞吐：方阵上外积与脉动 ws-is 打平并略高，decode 三族都远离峰值">
+  <img class="fig-dark" src="../assets/arch-throughput-dark.svg" alt="三种形状下三族的相对吞吐：方阵上外积与脉动 ws-is 打平并略高，decode 三族都远离峰值">
 </figure>
 
-- **方阵上脉动领先且随规模变大**：$1024^3$ 时 529 GOPS，MX 149、外积 96；后两者的
-  流量随 tile 数线性增长，规模翻倍并不改善，`ws-is` 的流量只随唯一数据量增长。
-- **decode 形状把排序打乱**：$1\times2048\times2048$ 下 `os` 骨架 12.2 GOPS 最快，
-  外积 6.0，MX 2.3。三族都远离自己的峰值（连 `os` 也只有 2%）：GEMV 没有足够的输出行
-  去摊薄权重读取，阵列再宽也填不满。
+- **方阵上外积与脉动最优打平**：$1024^3$ 时外积 615 GOPS（stall 0）、脉动 `ws-is`
+  529、`os` 215、`ws` 187，MX 149。外积赢在没有注水排空、而且面板把流量压到 12 MB；
+  `ws-is` 赢在只读唯一数据（4 MB）。流量差 3 倍，但单通道都还喂得动，于是排序由算力
+  利用率决定——这正是「缓冲够大时，外积的复用并不比驻留差」的那一面。
+- **decode 形状三族一起掉下来**：$1\times2048\times2048$ 下外积 14.0 GOPS、`os` 12.2、
+  MX 2.3。外积的 compute 利用率只有 6.25%（$M=1$ 只用到 16 行的 1 行）、`os` 是 2%：
+  GEMV 没有足够的输出行去摊薄权重读取，阵列再宽也填不满。
 - **加宽是 MX 的解法，不是复用的解法**：把 MX 拉到 $32\times32$（1024 MAC/cycle）并换
-  fp4（字节再减半），吞吐升到 918 GOPS 与 14.5 GOPS，都超过等面积脉动，但整体利用率
-  仍只有 19% 与 0.3%——它是用 4～8 倍的阵列面积换回了吞吐。
+  fp4（字节再减半），吞吐升到 918 GOPS 与 14.5 GOPS，压过等面积的两族（615 / 14.0），
+  但整体利用率仍只有 19% 与 0.3%——它是用 4～8 倍的阵列面积换回了吞吐。
 
 ### 小 K 与多段 GEMM：启动代价
 
@@ -259,8 +265,10 @@ $1024\times1024\times1024$ 上的周期构成：
   之一；要追回吞吐得靠加宽到 $32\times32$ 再叠 fp4（918 GOPS），那是拿 4～8 倍面积换的。
 - **外积**：GPU tensor core 每拍做的也是一次小规模秩 1 更新。这一族的强项不在峰值，而在
   没有填充排空——$K$ 从 1 到 256 compute 利用率恒为 100%，逐层连发的卷积与 decode 里
-  「换 tile 的钱」是零。代价是复用最少：每个输出 tile 都要重读 A、B，方阵上 stall 是
-  compute 的 5 倍，$1024^3$ 只有 96 GOPS。
+  「换 tile 的钱」是零。代价是复用全由缓冲容量买：512 KiB 时 $1024^3$ 只读 12 MB、stall
+  归零、615 GOPS；`--sram-kb` 降到 96 KiB 以下就退回每 tile 重读 A、B（256 MB），
+  stall 反超 compute 4.4 倍、只剩 113 GOPS。它的上线条件因此很直白——带宽要么够宽，
+  要么缓冲够大。
 
 ```bash
 tensorcore gemm --preset llm-prefill   --m 256 --n 256 --k 256

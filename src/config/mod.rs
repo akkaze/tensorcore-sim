@@ -21,7 +21,7 @@ pub use memory::{
     DramBind, GroupBalance, Lanes, Layouts, Reduction, SplitAxis, SramConfig, TensorLayout,
 };
 pub use mx::{MxConfig, MxFormat, MxPreset, MX_PRESETS};
-pub use outer::{OuterPreset, OuterProductConfig, OUTER_PRESETS};
+pub use outer::{BufferPlan, BufferTier, OuterPreset, OuterProductConfig, OUTER_PRESETS};
 pub use systolic::{ArchPreset, ArrayConfig, Dataflow, Resident, ScaleIni, Skeleton, PRESETS};
 
 /// The implementation a run describes.

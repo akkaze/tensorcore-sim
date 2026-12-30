@@ -76,8 +76,8 @@ acc.array -> host: 统计结果
 上图那个六边形展开，就是三族并列的样子——三条带各是一族，同一列的三张卡问的是同一件事：
 
 <figure class="fig">
-  <img class="fig-light" src="assets/family-bands.svg" alt="三条族带并列：脉动（H×W 阵列逐拍吃 demand、K 切成几段轮流算且每段都要重填阵列、复用定生死）、MX（V×N_PE 点积阵列、点积深度进流水、每 tile 重读 B）、外积（R×C 阵列每拍一次秩 1 更新、K 整段发出去、每 tile 重读 A 与 B）">
-  <img class="fig-dark" src="assets/family-bands-dark.svg" alt="三条族带并列：脉动（H×W 阵列逐拍吃 demand、K 切成几段轮流算且每段都要重填阵列、复用定生死）、MX（V×N_PE 点积阵列、点积深度进流水、每 tile 重读 B）、外积（R×C 阵列每拍一次秩 1 更新、K 整段发出去、每 tile 重读 A 与 B）">
+  <img class="fig-light" src="assets/family-bands.svg" alt="三条族带并列：脉动（H×W 阵列逐拍吃 demand、K 切成几段轮流算且每段都要重填阵列、复用定生死）、MX（V×N_PE 点积阵列、点积深度进流水、每 tile 重读 B）、外积（R×C 阵列每拍一次秩 1 更新、K 整段发出去、缓冲按容量切面板）">
+  <img class="fig-dark" src="assets/family-bands-dark.svg" alt="三条族带并列：脉动（H×W 阵列逐拍吃 demand、K 切成几段轮流算且每段都要重填阵列、复用定生死）、MX（V×N_PE 点积阵列、点积深度进流水、每 tile 重读 B）、外积（R×C 阵列每拍一次秩 1 更新、K 整段发出去、缓冲按容量切面板）">
 </figure>
 
 - 第一列是**阵列与一拍**：脉动用 $H\times W$ 阵列逐拍吃 demand，MX 是 $V\times N_{\text{PE}}$ 点积阵列，
@@ -85,8 +85,9 @@ acc.array -> host: 统计结果
 - 第二列是**归约维落在哪**：脉动把 $K$ 切成几段轮流算，每换一段阵列都得先填满、算完再
   排空；MX 把点积深度放进流水，付的是灌满流水的那几拍；外积把整个 $K$ 一次发出去、
   只留一个固定延迟。
-- 第三列是**瓶颈在哪**：三族在等面积下算力相差不到 5%，差距全在复用与 stall——脉动的权重被淘汰、
-  MX 每个 tile 重读 $B$、外积每 tile 重读 $A$ 与 $B$。
+- 第三列是**瓶颈在哪**：三族在等面积下算力相差不到 5%，差距全在复用与 stall——脉动的
+  权重被淘汰、MX 每个 tile 重读 $B$、外积的复用则全由缓冲容量买：装得下面板就只读唯一
+  数据，装不下才每 tile 重读 $A$ 与 $B$。
 
 族的定义、参数归属（哪些旋钮只属于哪一族）与三族差异见[三种架构总览](implementations.md)。
 

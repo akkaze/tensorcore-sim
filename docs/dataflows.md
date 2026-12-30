@@ -4,10 +4,10 @@
 > 骨架对应的周期表见[设计](design.md)。
 
 > **适用范围**：这七种数据流都是**脉动阵列**的映射，`--dataflow` 也只属于
-> `--impl systolic`。MX 与广播外积没有 fold，也没有可切的驻留对象——MX 的驻留由
-> `reuse` / `npe` 决定、$K$ 在输出 tile 内串行累加；广播外积每拍一次秩 1 更新、
-> 操作数不驻留。两者的每拍行为见 [MX tensor core](mxcore.md) 与
-> [广播外积](outer.md)。
+> `--impl systolic`。MX 与广播外积没有 fold：MX 的驻留由 `reuse` / `npe` 决定、
+> $K$ 在输出 tile 内串行累加；广播外积每拍一次秩 1 更新，驻留不由数据流选，而由
+> `--sram-kb` 的容量算出来（见[访存侧](outer.md)）。两者的每拍行为见
+> [MX tensor core](mxcore.md) 与 [广播外积](outer.md)。
 
 内置七种数据流。每种架构都是**参数化模板**：阵列尺寸、SRAM、元素位宽、带宽、
 数据流都可以单独覆盖。

@@ -328,6 +328,19 @@ impl std::fmt::Display for Stats {
                 "  outer latency      : {} cycle(s), paid once after the last issue",
                 outer.pipe_regs
             )?;
+            writeln!(
+                f,
+                "  outer buffer       : {} tier, {} A x {} B blocks, {} B held",
+                outer.buffer_tier,
+                outer.buffer_act_blocks,
+                outer.buffer_weight_blocks,
+                outer.buffer_resident_bytes
+            )?;
+            writeln!(
+                f,
+                "  outer reads        : A {} B + B {} B, no reuse {} B",
+                outer.act_bytes, outer.weight_bytes, outer.operand_bytes
+            )?;
         }
         // Only a microscaling datapath has anything to say here; a plain run
         // keeps the report it always had.

@@ -6,7 +6,7 @@
 //! the configured fixed MAC latency after the last issue. The off-chip side
 //! uses the same Ramulator backend as the other implementation families.
 
-use crate::config::{OuterProductConfig, SimConfig};
+use crate::config::{BufferTier, OuterProductConfig, SimConfig};
 use crate::sim::memory::{Dram, ReadBuffer, WriteBuffer};
 use crate::sim::Error;
 use crate::stats::{OuterProductStats, Stats};
@@ -21,6 +21,18 @@ fn div_ceil(a: u64, b: u64) -> u64 {
     } else {
         (a + b - 1) / b
     }
+}
+
+/// Fetch one buffer fill: `groups` are the byte counts of the layout groups the
+/// fill covers. With `wait` set the fill is not overlapped with compute, so the
+/// caller serialises it with the tile it feeds.
+fn load(dram: &mut Dram, reads: &mut ReadBuffer, groups: &[u64], wait: bool) -> Result<(), Error> {
+    let issued = dram.issue_grouped(groups, false, TAG_INPUT)?;
+    reads.record(issued.requests, dram.tx_bytes());
+    if wait {
+        dram.wait(TAG_INPUT)?;
+    }
+    Ok(())
 }
 
 /// Run one broadcast outer-product simulation.
@@ -84,25 +96,80 @@ pub(crate) fn simulate(
     };
 
     let widths = cfg.memory.widths();
-    let operand_bytes = outer.tile_operand_bytes(gemm.k, widths.act, widths.weight);
+    let act_block = outer.act_block_bytes(gemm.k, widths.act);
+    let weight_block = outer.weight_block_bytes(gemm.k, widths.weight);
     let result_bytes = outer.tile_result_bytes(widths.result);
+    let capacity_b = cfg.memory.sram_kb as u64 * 1024;
+    let plan = outer.buffer_plan(
+        gemm.m,
+        gemm.n,
+        gemm.k,
+        widths.act,
+        widths.weight,
+        capacity_b,
+        cfg.double_buffer,
+    );
 
     let mut read_buffer = ReadBuffer::default();
     let mut write_buffer = WriteBuffer::default();
-    let mut stall = 0;
     let ratio = cfg.memory.mem_clock_ratio.max(1);
-    for _ in 0..tiles {
-        let issued = dram.issue_grouped(&[operand_bytes], false, TAG_INPUT)?;
-        read_buffer.record(issued.requests, dram.tx_bytes());
-        stall += issued.stall_cycles;
-        if !cfg.double_buffer {
-            stall += dram.wait(TAG_INPUT)?;
+    let mem_start = dram.ticks();
+    // Fetch order follows the plan: a panel is loaded once per group of tiles
+    // that share it, the streamed operand once per tile inside that group, and
+    // without a buffer every tile loads both of its operands.
+    let wait = !cfg.double_buffer;
+    let load_mut =
+        |dram: &mut Dram, reads: &mut ReadBuffer, bytes: u64| load(dram, reads, &[bytes], wait);
+    match plan.tier {
+        BufferTier::Resident => {
+            load_mut(&mut dram, &mut read_buffer, plan.act_bytes)?;
+            load_mut(&mut dram, &mut read_buffer, plan.weight_bytes)?;
+        }
+        BufferTier::ActPanel => {
+            let panel = plan.act_blocks as usize;
+            for group in (0..row_tiles).step_by(panel) {
+                // The last group can be shorter than the panel.
+                let held = (row_tiles - group).min(panel) as u64;
+                load_mut(&mut dram, &mut read_buffer, held * act_block)?;
+                for _ in 0..col_tiles {
+                    load_mut(&mut dram, &mut read_buffer, weight_block)?;
+                }
+            }
+        }
+        BufferTier::WeightPanel => {
+            let panel = plan.weight_blocks as usize;
+            for group in (0..col_tiles).step_by(panel) {
+                let held = (col_tiles - group).min(panel) as u64;
+                load_mut(&mut dram, &mut read_buffer, held * weight_block)?;
+                for _ in 0..row_tiles {
+                    load_mut(&mut dram, &mut read_buffer, act_block)?;
+                }
+            }
+        }
+        BufferTier::Streaming => {
+            for _ in 0..tiles {
+                load(
+                    &mut dram,
+                    &mut read_buffer,
+                    &[act_block, weight_block],
+                    wait,
+                )?;
+            }
         }
     }
     let written = dram.issue_grouped(&[result_bytes * tiles as u64], true, TAG_OUTPUT)?;
     write_buffer.record(written.requests, dram.tx_bytes());
-    stall += written.stall_cycles + dram.wait(TAG_OUTPUT)? + dram.flush()?;
-    stats.stall_cycles = div_ceil(stall, ratio);
+    dram.wait(TAG_OUTPUT)?;
+    dram.flush()?;
+    // With a second buffer the next block is in flight while the current one is
+    // consumed, so only the part the tile loop cannot hide is a stall; with a
+    // single buffer every fetch is serialised with the tiles that need it.
+    let mem_cycles = div_ceil(dram.ticks() - mem_start, ratio);
+    stats.stall_cycles = if cfg.double_buffer {
+        mem_cycles.saturating_sub(stats.compute_cycles)
+    } else {
+        mem_cycles
+    };
 
     stats.outer = Some(OuterProductStats {
         rows: outer.rows,
@@ -115,8 +182,14 @@ pub(crate) fn simulate(
         weight_fanout: outer.weight_fanout(),
         activation_bus_bits: outer.activation_bus_bits(widths.act.bits),
         weight_bus_bits: outer.weight_bus_bits(widths.weight.bits),
-        operand_bytes: operand_bytes * tiles as u64,
+        operand_bytes: (act_block + weight_block) * tiles as u64,
         result_bytes: result_bytes * tiles as u64,
+        buffer_tier: plan.tier.as_str().to_string(),
+        buffer_act_blocks: plan.act_blocks,
+        buffer_weight_blocks: plan.weight_blocks,
+        buffer_resident_bytes: plan.resident_bytes,
+        act_bytes: plan.act_bytes,
+        weight_bytes: plan.weight_bytes,
     });
 
     dram.finalize();

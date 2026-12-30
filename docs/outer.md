@@ -32,6 +32,7 @@ $$
 | `cols = --width` | 输出 tile 列数；每个权重广播到 `rows` 个 PE |
 | `pipe_regs = --pipe-regs` | 固定 MAC 结果延迟；0 是理想的同拍结果 |
 | `--datapath` | 激活、权重、累加器位宽，同时决定源总线位宽和 DRAM 流量 |
+| `--sram-kb` / `--double-buffer` | 片上缓冲容量与预取；决定能留住 A 面板、B 面板还是什么都不留 |
 
 ## 组织方式：每拍做什么、做多少拍
 
@@ -94,12 +95,9 @@ $$
 ## 访存侧
 
 按输出 tile 记字节：一个 tile 读 $R\times K$ 的 A、$K\times C$ 的 B、写 $R\times C$ 的
-结果，作为一次 DRAM 读和一次写交给与脉动阵列相同的 Ramulator 后端，
-`--double-buffer` 决定读延迟是否与计算重叠。
-
-这个口径有个直接后果：**片上缓冲不在模型里**。`--sram-kb` 从 1 KiB 改到 4 MiB，结果
-一个字节都不变，所以下面的流量是「每个 tile 都重新从 DRAM 拉」的上界，不是加了行/
-列缓冲之后的数。
+结果，作为一次 DRAM 读和一次写交给与脉动阵列相同的 Ramulator 后端。片上缓冲的容量由
+`--sram-kb` 给定，能留住什么由容量算出来；`--double-buffer` 决定预取是否与计算重叠。
+两者都不改每拍的计算量，只改 stall。
 
 ### 一个 tile 读多少、一共读多少
 
@@ -109,16 +107,16 @@ D^{\text{tile}}_{\text{read}}=R K\,b_a+K C\,b_w,
 D_{\text{write}}=M N\,b_{acc}
 $$
 
-tile 数是 $\lceil M/R\rceil\lceil N/C\rceil$，于是整个 GEMM 的读量
+什么都不留时，tile 数是 $\lceil M/R\rceil\lceil N/C\rceil$，整个 GEMM 的读量
 
 $$
-D_{\text{read,total}}=
+D^{\text{stream}}_{\text{read}}=
 \left\lceil\frac{N}{C}\right\rceil MK\,b_a+
 \left\lceil\frac{M}{R}\right\rceil KN\,b_w
 $$
 
 A 的行块被 $\lceil N/C\rceil$ 个 column tile 各读一遍，B 的列块被 $\lceil M/R\rceil$ 个
-row tile 各读一遍。行列都驻留时下界只有
+row tile 各读一遍。两个算子都留在片上时下界只有
 
 $$
 D^{\min}_{\text{read}}=MK\,b_a+KN\,b_w
@@ -126,60 +124,129 @@ $$
 
 $128^3$、$32\times32$、fp32 时前者 512 KiB、后者 128 KiB，正好差 4 倍。
 
-### stall 为什么比 compute 长一个数量级
+### 缓冲：容量决定留住谁
 
-同一组参数（$128^3$、$32\times32$、fp32、默认单通道 DDR）：
+外积的 tile 循环是静态的——没有 fold、没有依赖数据流的调度——所以「能留住什么」是一个
+纯容量问题，不必靠 LRU 去试。记行块 $S_A=RK\,b_a$、列块 $S_B=KC\,b_w$、容量 $S$，
+规划器在下面四档里挑**重读最少且装得下**的那一档：
 
-| 配置 | 总周期 | compute | stall | 读 |
-|------|--------|---------|-------|-----|
-| 默认 | 51 509 | 2 047 | 49 462 | 512 KiB |
-| `--sram-kb 1` / `4096` | 51 509 | 2 047 | 49 462 | 512 KiB |
-| `--dram-channels 4` | 14 494 | 2 047 | 12 447 | 512 KiB |
-| `--no-double-buffer` | 53 720 | 2 047 | 51 673 | 512 KiB |
+| 档位 | 容量条件 | A 读 | B 读 |
+|------|----------|------|------|
+| `resident` | $S\ge MK\,b_a+KN\,b_w$ | $MK\,b_a$ | $KN\,b_w$ |
+| `act-panel` | $S\ge aS_A+dS_B$ | $MK\,b_a$ | $\left\lceil\frac{\lceil M/R\rceil}{a}\right\rceil KN\,b_w$ |
+| `weight-panel` | $S\ge bS_B+dS_A$ | $\left\lceil\frac{\lceil N/C\rceil}{b}\right\rceil MK\,b_a$ | $KN\,b_w$ |
+| `streaming` | 以上都不成立 | $\left\lceil\frac{N}{C}\right\rceil MK\,b_a$ | $\left\lceil\frac{M}{R}\right\rceil KN\,b_w$ |
 
-三层原因叠起来：
+面板大小 $a=\left\lfloor (S-dS_B)/S_A\right\rfloor$（$b$ 对称），$d$ 是预取深度：双缓冲
+$d=2$、单缓冲 $d=1$。**行缓冲与列缓冲就是 $a=1$、$b=1$ 的特例**——一行 A 钉住、B 逐个
+column tile 流过去；面板把这条复用从一行加宽到 $a$ 行，行数越多，B 重读的次数
+$\lceil\lceil M/R\rceil/a\rceil$ 越少。
 
-1. **流量是下界的 4 倍**：上一节的公式，$4\times64+4\times64=512$ KiB；
-2. **供需差 24 倍**：一拍一次外积要 $R+C=64$ 个元素，fp32 就是 256 B/拍，而这条 DDR
-   实测只给 $524\,288/49\,462\approx 10.6$ B/拍，所以 stall/compute 恰好也是 24；
-3. **单缓冲把延迟摊在每个 tile 上**：`--no-double-buffer` 多出 2 211 拍，约 16 个
-   tile × 138 拍，这部分与带宽无关。
+取数顺序也跟着档位走：面板按行组装载一次，组内每个 column tile 只流一份 B 列块；
+`streaming` 则是每个 tile 各拉一次 A 和 B。写回始终是结尾一次性 $MN\,b_{acc}$。
 
-两条旁证：把通道开到 4，stall 掉到 12 447（≈1/4），说明瓶颈在带宽不在延迟；
-$4\times4$ 阵列同尺寸读 4 MiB（tile 数 1024），印证流量随 tile 数线性涨。
-
-### 补上行/列缓冲会怎样
-
-A 的行块 $R\times K$ 与 B 的列块 $K\times C$ 各占一块 SRAM（$32\times128$ 的 fp32 共
-32 KiB，默认 256 KiB 装得下），同一行块可服务所有 column tile、同一列块可服务所有
-row tile，流量回到下界：
+### 时间怎么写
 
 $$
-D^{\text{buf}}_{\text{read}}=MK\,b_a+KN\,b_w
+T_{\text{total}}=\max\left(T_{\text{compute}},\ \frac{D_{\text{read}}+D_{\text{write}}}{B_{\text{dram}}}\right)
+\qquad(\text{双缓冲})
 $$
 
-stall 约为原来的 1/4（≈12 k 拍），但仍比 2 047 拍长 6 倍。因为算术强度只有
-$RC/(R+C)=16$ MAC/元素 = 4 MAC/B，喂满 1024 MAC/拍需要 256 B/拍，单通道给不了；
-补齐只能靠多通道或缩小阵列——这正是外积族「大阵列 + 高带宽」的定位。
+单缓冲把每次填充串到吃它的那个 tile 前面，两段相加：$T=T_{\text{compute}}+D/B_{\text{dram}}$。
+双缓冲只让预取盖住计算，**不改流量**；流量由上一节的档位决定，档位由容量决定。
 
-### 形状怎么改 stall
+### 实测：容量加在哪一段最值
 
-把总读量和 compute 周期相除，$M$、$N$ 全部消掉：
+$128^3$、$32\times32$、fp32、默认单通道 DDR4-2400，此时 $S_A=S_B=16$ KiB、A 与 B 各
+64 KiB：
+
+| `--sram-kb` | 档位 | 面板（A × B 块） | 片上 | 读 | stall | 总周期 |
+|---|---|---|---|---|---|---|
+| 1 … 32 | `streaming` | — | 0 | 512 KiB | 47 415 | 49 462 |
+| 48 | `act-panel` | 1×2 | 48 KiB | 320 KiB | 30 875 | 32 922 |
+| 64 | `act-panel` | 2×2 | 64 KiB | 192 KiB | 20 003 | 22 050 |
+| 96 | `act-panel` | 4×2 | 96 KiB | 128 KiB | 14 312 | 16 359 |
+| 128 及以上 | `resident` | 4×4 | 128 KiB | 128 KiB | 14 312 | 16 359 |
+
+三点读法：
+
+1. **48 KiB 是分水岭**：一个行块加两个列块（双缓冲的预取深度）正好要 48 KiB，容量不到
+   就退回每个 tile 重读，读量从 320 KiB 跳到 512 KiB，总周期多出一半（49 462 对 32 922）。
+2. **96 KiB 就摸到底了**：面板装下整个 A（4 个行块）之后 B 只读一遍，流量与 `resident`
+   的 128 KiB 相同——不必两个算子都装下，装下一个就够。
+3. **再加容量没有收益**：128 KiB 以上流量不动，`--sram-kb 4096` 与 256 完全同数。
+
+### 实测：换带宽
+
+同一组参数，两档容量各换一次通道：
+
+| 配置 | 读 | stall | 总周期 |
+|------|-----|-------|--------|
+| 默认（256 KiB、单通道、双缓冲） | 128 KiB | 14 312 | 16 359 |
+| 上面加 `--no-double-buffer` | 128 KiB | 16 508 | 18 555 |
+| `--dram-channels 4` | 128 KiB | 2 132 | 4 179 |
+| `--dram-channels 4 --no-double-buffer` | 128 KiB | 4 330 | 6 377 |
+| `--sram-kb 32`（`streaming`） | 512 KiB | 47 415 | 49 462 |
+| `--sram-kb 32 --dram-channels 4` | 512 KiB | 10 400 | 12 447 |
+
+读量随容量变、stall 随通道变，两条路可以叠加：缓冲省的是流量，通道省的是流量除得动的
+速度。单缓冲多出来的那 2 196 拍是每次填充的固定延迟，加通道也压不掉。
+
+### 判据：这笔账什么时候是带宽的
+
+阵列每拍要 $R+C$ 个元素、产出 $RC$ 个 MAC，所以**无缓冲**时
 
 $$
-\frac{T_{\text{stall}}}{T_{\text{compute}}}
-\approx\frac{(R+C)\,b}{B_{\text{dram}}}
+\frac{T_{\text{stall}}}{T_{\text{compute}}}\approx\frac{(R+C)\,b}{B_{\text{dram}}}
 $$
 
-也就是说，**stall 与 compute 的比值只由 $R+C$ 和带宽决定，跟矩阵多大无关**：矩阵放大，
-两边同倍增长，比值不动。$128^3$、fp32 实测的 2.7 / 11.3 / 24.2 对应 $R+C$ 为
-8 / 32 / 64，按 10.6 B/拍折算正是 3.0 / 12.1 / 24.2。
+只由 $R+C$ 与带宽决定，跟矩阵多大无关：$M$、$N$ 在分子分母里同倍消掉。$128^3$、fp32、
+单通道实测的 1.7 / 4.5 / 10.3 / 23.2 对应 $R+C=8/16/32/64$，按 12 B/拍折算正是
+2.7 / 5.3 / 10.7 / 21.3——方向与量级都对得上；偏差来自请求粒度：$4\times4$ 的 2 KiB 块
+散得更开、行命中更好，实测有效带宽约 25 B/拍，所以小阵列的实测比值比公式更低。
 
-推论有两半：阵列越大，算力按 $RC$ 涨、操作数需求只按 $R+C$ 涨，所以大阵列的 stall
-**占比**更高；但绝对时间仍然是大阵列更快（4×4 486 773 拍、16×16 101 118 拍、
-32×32 51 509 拍），因为 compute 掉得比 stall 快。想把比值压下来，只有加带宽或加缓冲，
-加大阵列没有用。
+缓冲把这条式子换掉：留住的算子不再按拍消费，真正要喂的只有流过的那一份。判据于是从
+$(R+C)b$ 变成唯一数据的算术强度
 
-一个边界：本节说的行/列缓冲是对模型的补法，不是现成旋钮。当前 family 只有
-`--double-buffer` 一个访存选项，没有缓冲容量、没有 tile 复用；要量这一档收益，得按
-上式手算，或者给引擎加一层 tile 级缓存。
+$$
+I_{\min}=\frac{MN}{M+N}\ \text{MAC/元素}
+$$
+
+$128^3$ 是 64 MAC/元素（fp32 即 16 MAC/B），$1024^3$ 是 512 MAC/元素（fp16 即 256 MAC/B）。
+单通道给 12 B/拍，而 $32\times32$ 的 fp32 阵列吃饱要 $RC/B\approx85$ MAC/B，所以 $128^3$
+即使全部驻留也仍然是带宽的账，$1024^3$ 才翻得过去。
+
+### 形状：谁先撞墙
+
+$128^3$、fp32、单通道，同一组阵列在两档容量下各扫一遍：
+
+| 阵列 | compute | `streaming`（1 KiB）读 / stall / 总 | `resident`（256 KiB）读 / stall / 总 |
+|------|---------|--------------------------------------|--------------------------------------|
+| $4\times4$ | 131 071 | 4 MiB / 224 631 / 355 702 | 128 KiB / 0 / 131 071 |
+| $8\times8$ | 32 767 | 2 MiB / 148 076 / 180 843 | 128 KiB / 0 / 32 767 |
+| $16\times16$ | 8 191 | 1 MiB / 84 736 / 92 927 | 128 KiB / 8 168 / 16 359 |
+| $32\times32$ | 2 047 | 512 KiB / 47 415 / 49 462 | 128 KiB / 14 312 / 16 359 |
+
+- **无缓冲**：stall/compute 随 $R+C$ 涨，大阵列的 stall **占比**更高；绝对时间仍是大阵列
+  快（355 702 → 49 462），因为 compute 掉得更快。
+- **有缓冲**：流量与阵列无关（`resident` 恒为 128 KiB），$16\times16$ 与 $32\times32$ 的
+  总周期因此**一样**（16 359）——都被同一道带宽墙卡住，小阵列算不完、大阵列等数据。
+- 所以加阵列只能缩短 compute，压不住这道墙。压墙只有三条路：加通道（见上表）、加缓冲
+  （上到 `resident` 就到头）、或者把 $mn$ 做大让 $I_{\min}$ 涨上去。
+
+### 大 GEMM：面板把 B 的重读从 64 次压到 5 次
+
+$1024^3$、fp16、$16\times16$、512 KiB（下一页等面积对比的那组配置）：行块 32 KiB，
+A、B 各 2 MiB，共 64 个行 tile、64 个列 tile。规划器给 `act-panel`：14 个行块
+（448 KiB）加两个预取的列块（64 KiB）正好占满 512 KiB，于是 A 只读一次、B 读
+$\lceil 64/14\rceil=5$ 次
+
+$$
+D_{\text{read}}=2\ \text{MiB}+5\times2\ \text{MiB}=12\ \text{MiB}
+$$
+
+（每 tile 重读要 256 MiB。）12 MiB 摊在 $T_{\text{compute}}=4\,194\,303$ 拍的窗口里只有
+2.5 B/拍，单通道完全给得起，于是 stall 归零、总周期就是 compute，实测 614.6 GOPS。
+把 `--sram-kb` 调到 96 KiB 以下，同一块 GEMM 退回 `streaming` 的 256 MiB，stall 立刻
+反超 compute——容量在这里不是优化项，是这一族能不能跑满的分界线。
+

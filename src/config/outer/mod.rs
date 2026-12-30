@@ -96,14 +96,107 @@ impl OuterProductConfig {
         self.cols * weight_bits as usize
     }
 
+    /// Padded activation bytes of one `R x K` row block.
+    pub fn act_block_bytes(&self, k: usize, act: ElemWidth) -> u64 {
+        act.bytes(self.rows as u64 * k as u64)
+    }
+
+    /// Padded weight bytes of one `K x C` column block.
+    pub fn weight_block_bytes(&self, k: usize, weight: ElemWidth) -> u64 {
+        weight.bytes(k as u64 * self.cols as u64)
+    }
+
     /// Padded A and B bytes fetched for one output tile.
     pub fn tile_operand_bytes(&self, k: usize, act: ElemWidth, weight: ElemWidth) -> u64 {
-        act.bytes(self.rows as u64 * k as u64) + weight.bytes(k as u64 * self.cols as u64)
+        self.act_block_bytes(k, act) + self.weight_block_bytes(k, weight)
     }
 
     /// Padded accumulator bytes written for one output tile.
     pub fn tile_result_bytes(&self, result: ElemWidth) -> u64 {
         result.bytes(self.rows as u64 * self.cols as u64)
+    }
+
+    /// Which of the operands is held on chip, and how much of it, decided from
+    /// the on-chip capacity alone.
+    ///
+    /// An outer-product tile loop is static — no fold, no dataflow-dependent
+    /// schedule — so the blocking it can afford is a pure capacity question,
+    /// not an LRU outcome. Two loop orders are possible: keep a panel of `a`
+    /// activation row blocks and stream the weights past them, or keep a panel
+    /// of `b` weight column blocks and stream the activations. Both read the
+    /// panel once and the streamed operand once per group, so the plan picks
+    /// whichever needs fewer bytes and still fits.
+    ///
+    /// `double_buffer` doubles the depth of the *streamed* side — while one
+    /// block is consumed the next is already in flight — but never of the panel,
+    /// because the panel is not re-fetched.
+    pub fn buffer_plan(
+        &self,
+        m: usize,
+        n: usize,
+        k: usize,
+        act: ElemWidth,
+        weight: ElemWidth,
+        capacity_b: u64,
+        double_buffer: bool,
+    ) -> BufferPlan {
+        let rows = self.row_tiles(m) as u64;
+        let cols = self.col_tiles(n) as u64;
+        let act_block = self.act_block_bytes(k, act);
+        let weight_block = self.weight_block_bytes(k, weight);
+        let act_total = act_block * rows;
+        let weight_total = weight_block * cols;
+        if act_total + weight_total <= capacity_b {
+            return BufferPlan {
+                tier: BufferTier::Resident,
+                act_blocks: rows,
+                weight_blocks: cols,
+                resident_bytes: act_total + weight_total,
+                act_bytes: act_total,
+                weight_bytes: weight_total,
+            };
+        }
+        let depth = if double_buffer { 2 } else { 1 };
+        let mut best: Option<BufferPlan> = None;
+        // An activation panel reads A once and B once per row group.
+        if let Some(a) = blocks_that_fit(capacity_b, depth * weight_block, act_block)
+            .map(|a| a.min(rows))
+            .filter(|a| *a > 0)
+        {
+            best = Some(BufferPlan {
+                tier: BufferTier::ActPanel,
+                act_blocks: a,
+                weight_blocks: depth,
+                resident_bytes: a * act_block + depth * weight_block,
+                act_bytes: act_total,
+                weight_bytes: ceil_div(rows, a) * weight_total,
+            });
+        }
+        // A weight panel mirrors it, and wins when A is the bigger operand.
+        if let Some(b) = blocks_that_fit(capacity_b, depth * act_block, weight_block)
+            .map(|b| b.min(cols))
+            .filter(|b| *b > 0)
+        {
+            let plan = BufferPlan {
+                tier: BufferTier::WeightPanel,
+                act_blocks: depth,
+                weight_blocks: b,
+                resident_bytes: depth * act_block + b * weight_block,
+                act_bytes: ceil_div(cols, b) * act_total,
+                weight_bytes: weight_total,
+            };
+            if best.map_or(true, |held| plan.read_bytes() < held.read_bytes()) {
+                best = Some(plan);
+            }
+        }
+        best.unwrap_or(BufferPlan {
+            tier: BufferTier::Streaming,
+            act_blocks: 0,
+            weight_blocks: 0,
+            resident_bytes: 0,
+            act_bytes: cols * act_total,
+            weight_bytes: rows * weight_total,
+        })
     }
 
     pub fn validate(&self) -> Result<(), String> {
@@ -119,6 +212,85 @@ impl OuterProductConfig {
 }
 
 fn div_ceil(a: usize, b: usize) -> usize {
+    if b == 0 {
+        0
+    } else {
+        (a + b - 1) / b
+    }
+}
+
+/// Which operand the on-chip buffer holds, and how much of it.
+///
+/// The tiers are ordered by reuse: the whole problem, a panel of one operand, or
+/// nothing. Which one a run gets is decided by `--sram-kb` through
+/// [`OuterProductConfig::buffer_plan`], so the knob is a capacity in bytes, not
+/// a mode switch.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum BufferTier {
+    /// Both tensors fit on chip: every byte crosses the bus once.
+    Resident,
+    /// A panel of activation row blocks stays resident while the weights
+    /// stream column tile by column tile.
+    ActPanel,
+    /// A panel of weight column blocks stays resident while the activations
+    /// stream row tile by row tile.
+    WeightPanel,
+    /// Nothing is kept: every output tile fetches both of its operands.
+    Streaming,
+}
+
+impl BufferTier {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::Resident => "resident",
+            Self::ActPanel => "act-panel",
+            Self::WeightPanel => "weight-panel",
+            Self::Streaming => "streaming",
+        }
+    }
+}
+
+impl std::fmt::Display for BufferTier {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+/// What the on-chip buffer holds and what it therefore saves.
+///
+/// `act_bytes` and `weight_bytes` are the padded bytes actually fetched over
+/// the whole GEMM; their sum is the traffic the plan implies, which is at most
+/// the no-reuse figure of [`OuterProductConfig::tile_operand_bytes`] times the
+/// tile count.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BufferPlan {
+    pub tier: BufferTier,
+    /// Activation row blocks the buffer holds; zero when A streams.
+    pub act_blocks: u64,
+    /// Weight column blocks the buffer holds; zero when B streams.
+    pub weight_blocks: u64,
+    /// Bytes the buffer holds at its peak; zero when nothing is kept.
+    pub resident_bytes: u64,
+    /// Activation bytes read from off chip over the whole GEMM.
+    pub act_bytes: u64,
+    /// Weight bytes read from off chip over the whole GEMM.
+    pub weight_bytes: u64,
+}
+
+impl BufferPlan {
+    pub fn read_bytes(&self) -> u64 {
+        self.act_bytes + self.weight_bytes
+    }
+}
+
+/// Blocks of `block` bytes that fit in `capacity` beside `streamed` bytes of
+/// streaming buffer. `None` when not even the streaming side fits.
+fn blocks_that_fit(capacity: u64, streamed: u64, block: u64) -> Option<u64> {
+    let left = capacity.checked_sub(streamed)?;
+    Some(if block == 0 { u64::MAX } else { left / block })
+}
+
+fn ceil_div(a: u64, b: u64) -> u64 {
     if b == 0 {
         0
     } else {
@@ -195,5 +367,87 @@ mod tests {
         assert_eq!(outer.tile_operand_bytes(128, fp4, fp4), 2 * (2048 + 32 * 4));
         // The outer-product array accumulates in whatever the datapath says.
         assert_eq!(outer.tile_result_bytes(fp32), 32 * 32 * 4);
+    }
+
+    #[test]
+    fn buffer_tier_follows_the_capacity() {
+        let outer = OuterProductConfig::default();
+        let fp32 = ElemWidth::plain(ElemType::Fp32);
+        // 128^3: one R x K row block and one K x C column block are 16 KiB
+        // each, so A and B are 64 KiB each as whole tensors.
+        let plan = |kb: u64, db: bool| outer.buffer_plan(128, 128, 128, fp32, fp32, kb * 1024, db);
+
+        let resident = plan(128, true);
+        assert_eq!(resident.tier, BufferTier::Resident);
+        assert_eq!(resident.read_bytes(), 128 * 1024);
+
+        // 64 KiB: a two-block panel plus a double-buffered weight stream, so B
+        // is read once per row group instead of once per row tile.
+        let panel = plan(64, true);
+        assert_eq!(panel.tier, BufferTier::ActPanel);
+        assert_eq!(panel.act_blocks, 2);
+        assert_eq!(panel.act_bytes, 64 * 1024);
+        assert_eq!(panel.weight_bytes, 2 * 64 * 1024);
+        assert_eq!(panel.resident_bytes, 64 * 1024);
+
+        // A one-block panel only fits without the second stream buffer.
+        assert_eq!(plan(32, false).tier, BufferTier::ActPanel);
+        assert_eq!(plan(32, false).weight_bytes, 4 * 64 * 1024);
+        let streamed = plan(32, true);
+        assert_eq!(streamed.tier, BufferTier::Streaming);
+        // Every tile fetches both blocks: 4 x 4 x 32 KiB.
+        assert_eq!(streamed.read_bytes(), 512 * 1024);
+        assert_eq!(streamed.resident_bytes, 0);
+
+        // Reuse can only remove traffic, never add it, and a wider buffer never
+        // fetches more than a narrower one at the same streaming depth.
+        for db in [false, true] {
+            let mut last = u64::MAX;
+            for kb in [1u64, 8, 16, 31, 32, 47, 48, 63, 64, 96, 127, 128, 256] {
+                let read = plan(kb, db).read_bytes();
+                assert!(read <= streamed.read_bytes(), "{kb}/{db}");
+                assert!(read <= last, "{kb}/{db} costs more than a smaller buffer");
+                last = read;
+            }
+        }
+    }
+
+    #[test]
+    fn a_skewed_shape_keeps_the_cheaper_operand() {
+        let outer = OuterProductConfig::default();
+        let fp32 = ElemWidth::plain(ElemType::Fp32);
+        // Tall and narrow: 32 row tiles against 4 column tiles, so the weights
+        // are the small operand and holding a panel of them beats holding A.
+        let tall = outer.buffer_plan(1024, 128, 128, fp32, fp32, 64 * 1024, true);
+        assert_eq!(tall.tier, BufferTier::WeightPanel);
+        // Two column blocks fit, so A is read ceil(4 / 2) = 2 times.
+        assert_eq!(tall.act_bytes, 1024 * 1024);
+        assert_eq!(tall.weight_bytes, 64 * 1024);
+
+        // Wide and short mirrors it: A becomes the small operand.
+        let wide = outer.buffer_plan(128, 1024, 128, fp32, fp32, 64 * 1024, true);
+        assert_eq!(wide.tier, BufferTier::ActPanel);
+        assert_eq!(wide.act_bytes, 64 * 1024);
+        assert_eq!(wide.weight_bytes, 1024 * 1024);
+    }
+
+    #[test]
+    fn a_panel_cuts_the_re_reads_of_a_large_gemm() {
+        let outer = OuterProductConfig {
+            rows: 16,
+            cols: 16,
+            ..OuterProductConfig::default()
+        };
+        let fp16 = ElemWidth::plain(ElemType::Fp16);
+        // 1024^3 fp16: a 16 x 1024 row block is 32 KiB, so A and B are 2 MiB
+        // each over 64 row and 64 column tiles.
+        let plan = outer.buffer_plan(1024, 1024, 1024, fp16, fp16, 512 * 1024, true);
+        assert_eq!(plan.tier, BufferTier::ActPanel);
+        // 512 KiB holds 14 row blocks beside the two streaming weight blocks,
+        // so the weights are read ceil(64 / 14) = 5 times instead of 64.
+        assert_eq!(plan.act_blocks, 14);
+        assert_eq!(plan.act_bytes, 2 * 1024 * 1024);
+        assert_eq!(plan.weight_bytes, 5 * 2 * 1024 * 1024);
+        assert_eq!(plan.resident_bytes, 14 * 32 * 1024 + 2 * 32 * 1024);
     }
 }
