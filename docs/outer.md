@@ -91,6 +91,77 @@ $$
 每个在途上下文都有独立累加状态，不复刻具体指令、多线程端口和 RAW 冒险；
 `pipe_regs=0` 是理想同拍结果，`pipe_regs=n` 才是流水线真实延迟。
 
-访存侧按输出 tile 记字节：一个 tile 读 $R\times K$ 的 A、$K\times C$ 的 B、写
-$R\times C$ 的结果，作为一次 DRAM 读和一次写交给与脉动阵列相同的 Ramulator
-后端，`--double-buffer` 决定读延迟是否与计算重叠。
+## 访存侧
+
+按输出 tile 记字节：一个 tile 读 $R\times K$ 的 A、$K\times C$ 的 B、写 $R\times C$ 的
+结果，作为一次 DRAM 读和一次写交给与脉动阵列相同的 Ramulator 后端，
+`--double-buffer` 决定读延迟是否与计算重叠。
+
+这个口径有个直接后果：**片上缓冲不在模型里**。`--sram-kb` 从 1 KiB 改到 4 MiB，结果
+一个字节都不变，所以下面的流量是「每个 tile 都重新从 DRAM 拉」的上界，不是加了行/
+列缓冲之后的数。
+
+### 一个 tile 读多少、一共读多少
+
+$$
+D^{\text{tile}}_{\text{read}}=R K\,b_a+K C\,b_w,
+\qquad
+D_{\text{write}}=M N\,b_{acc}
+$$
+
+tile 数是 $\lceil M/R\rceil\lceil N/C\rceil$，于是整个 GEMM 的读量
+
+$$
+D_{\text{read,total}}=
+\left\lceil\frac{N}{C}\right\rceil MK\,b_a+
+\left\lceil\frac{M}{R}\right\rceil KN\,b_w
+$$
+
+A 的行块被 $\lceil N/C\rceil$ 个 column tile 各读一遍，B 的列块被 $\lceil M/R\rceil$ 个
+row tile 各读一遍。行列都驻留时下界只有
+
+$$
+D^{\min}_{\text{read}}=MK\,b_a+KN\,b_w
+$$
+
+$128^3$、$32\times32$、fp32 时前者 512 KiB、后者 128 KiB，正好差 4 倍。
+
+### stall 为什么比 compute 长一个数量级
+
+同一组参数（$128^3$、$32\times32$、fp32、默认单通道 DDR）：
+
+| 配置 | 总周期 | compute | stall | 读 |
+|------|--------|---------|-------|-----|
+| 默认 | 51 509 | 2 047 | 49 462 | 512 KiB |
+| `--sram-kb 1` / `4096` | 51 509 | 2 047 | 49 462 | 512 KiB |
+| `--dram-channels 4` | 14 494 | 2 047 | 12 447 | 512 KiB |
+| `--no-double-buffer` | 53 720 | 2 047 | 51 673 | 512 KiB |
+
+三层原因叠起来：
+
+1. **流量是下界的 4 倍**：上一节的公式，$4\times64+4\times64=512$ KiB；
+2. **供需差 24 倍**：一拍一次外积要 $R+C=64$ 个元素，fp32 就是 256 B/拍，而这条 DDR
+   实测只给 $524\,288/49\,462\approx 10.6$ B/拍，所以 stall/compute 恰好也是 24；
+3. **单缓冲把延迟摊在每个 tile 上**：`--no-double-buffer` 多出 2 211 拍，约 16 个
+   tile × 138 拍，这部分与带宽无关。
+
+两条旁证：把通道开到 4，stall 掉到 12 447（≈1/4），说明瓶颈在带宽不在延迟；
+$4\times4$ 阵列同尺寸读 4 MiB（tile 数 1024），印证流量随 tile 数线性涨。
+
+### 补上行/列缓冲会怎样
+
+A 的行块 $R\times K$ 与 B 的列块 $K\times C$ 各占一块 SRAM（$32\times128$ 的 fp32 共
+32 KiB，默认 256 KiB 装得下），同一行块可服务所有 column tile、同一列块可服务所有
+row tile，流量回到下界：
+
+$$
+D^{\text{buf}}_{\text{read}}=MK\,b_a+KN\,b_w
+$$
+
+stall 约为原来的 1/4（≈12 k 拍），但仍比 2 047 拍长 6 倍。因为算术强度只有
+$RC/(R+C)=16$ MAC/元素 = 4 MAC/B，喂满 1024 MAC/拍需要 256 B/拍，单通道给不了；
+补齐只能靠多通道或缩小阵列——这正是外积族「大阵列 + 高带宽」的定位。
+
+一个边界：本节说的行/列缓冲是对模型的补法，不是现成旋钮。当前 family 只有
+`--double-buffer` 一个访存选项，没有缓冲容量、没有 tile 复用；要量这一档收益，得按
+上式手算，或者给引擎加一层 tile 级缓存。
