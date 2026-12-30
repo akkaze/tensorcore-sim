@@ -19,8 +19,9 @@ d2 代码块直接写在页面里，渲染由 `mkdocs-d2-plugin` 完成（`layou
 | 命令行 | <a href="../figures/inline-cli.txt">inline-cli.txt</a> |
 | Rust API | <a href="../figures/inline-api.txt">inline-api.txt</a> |
 | 设计 | <a href="../figures/inline-design.txt">inline-design.txt</a> |
-| 片上并行与张量布局 | <a href="../figures/inline-onchip-parallelism.txt">inline-onchip-parallelism.txt</a> |
-| 多通道并行与张量布局（片外） | <a href="../figures/inline-memory-parallelism.txt">inline-memory-parallelism.txt</a> |
+| 片上 SRAM：bank 与相位 | <a href="../figures/inline-onchip-banks.txt">inline-onchip-banks.txt</a> |
+| 通道化张量格式 | <a href="../figures/inline-onchip-layout-formats.txt">inline-onchip-layout-formats.txt</a> |
+| 算子图与建模局限 | <a href="../figures/inline-onchip-epilogue.txt">inline-onchip-epilogue.txt</a> |
 
 ## Typst：结构图与结果曲线
 

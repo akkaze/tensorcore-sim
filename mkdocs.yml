@@ -68,6 +68,7 @@ extra_javascript:
 hooks:
   - hooks/d2_size.py
   - hooks/export_sources.py
+  - hooks/lazy_images.py
 
 nav:
   - 总览: index.md
@@ -78,12 +79,21 @@ nav:
       - 总览与对比: implementations.md
       - 脉动阵列: systolic.md
       - MX tensor core: mxcore.md
-      - 广播外积: outer.md
+      - 广播外积:
+          - 计算与时间: outer.md
+          - 访存与缓冲: outer-memory.md
+          - 实测与判据: outer-results.md
   - 数据流与并行:
       - 数据流与架构模板: dataflows.md
+      - 数据流变体: dataflows-variants.md
       - 数据通路与混合精度: datapath.md
-      - 片上并行与张量布局: onchip-parallelism.md
-      - 多通道并行与张量布局（片外）: memory-parallelism.md
+      - 片上并行：旋钮、布局与集群: onchip-parallelism.md
+      - 片上 SRAM：bank 与相位: onchip-banks.md
+      - 通道化张量格式: onchip-layout-formats.md
+      - 片上 Roofline 与实测: onchip-roofline.md
+      - 算子图与建模局限: onchip-epilogue.md
+      - 多通道并行（片外）: memory-parallelism.md
+      - 通道数的收益与实测: memory-channels.md
   - 结果与实现:
       - 结果: results.md
       - 设计: design.md
