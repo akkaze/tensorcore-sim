@@ -114,6 +114,49 @@ $K\times N_{PE}$ 的 B、各自的 `E8M0` 缩放字节（每 32 元素 1 字节�
 **片外**：每个输出 tile 的 A/B 作为一次 DRAM 读、结果作为一次写，走与脉动阵列
 相同的 Ramulator 后端，`--double-buffer` 决定读延迟是否与计算重叠。
 
+## 访存侧与 DRAM 访问量
+
+tile 是访存的单位：一个 tile 搬 $R_{\text{reuse}}\times K$ 的 A、$K\times N_{PE}$ 的 B、
+两边的 E8M0 缩放字节（每 32 个元素 1 B、按行）和 $R_{\text{reuse}}\times N_{PE}$ 的结果：
+
+$$
+D^{\text{tile}}_{\text{read}}
+= R_{\text{reuse}}K\,b_a+\frac{R_{\text{reuse}}K}{32}
++ K N_{PE}\,b_w+\frac{K N_{PE}}{32}
+$$
+
+tile 数是 $\lceil M/R_{\text{reuse}}\rceil\lceil N/N_{PE}\rceil$，乘上去就是整个 GEMM
+的读量（缩放在这里折进 $S_A$、$S_B$，约占数据量的 3%）：
+
+$$
+D_{\text{read}}=
+\left\lceil\frac{N}{N_{PE}}\right\rceil S_A+
+\left\lceil\frac{M}{R_{\text{reuse}}}\right\rceil S_B,
+\qquad
+S_A=MK\,b_a,\quad S_B=KN\,b_w
+$$
+
+**A 的重读次数就是列 tile 数，B 的重读次数就是行 tile 数**：$N_{PE}$ 管 A，
+$R_{\text{reuse}}$ 管 B，两者是「多花面积」与「多花缓冲」的兑换率。行列都只读一次是下界
+
+$$
+D^{\min}_{\text{read}}=S_A+S_B
+$$
+
+$128^3$、fp8、$V=32$、$N_{PE}=32$ 扫一遍 $R_{\text{reuse}}$（实测，含缩放字节）：
+
+| `reuse` | 行 tile | 读 / KiB | 相对下界 |
+|---------|---------|----------|----------|
+| 16 | 8 | 198 | 6.0× |
+| 32 | 4 | 132 | 4.0× |
+| 64 | 2 | 99 | 3.0× |
+| 128 | 1 | 82.5 | 2.5× |
+
+下界是 33 KiB（$S_A$、$S_B$ 各 16 KiB，加缩放）。`reuse` 翻倍，行 tile 数减半，读量按
+198 → 132 → 99 → 82.5 收敛，但收敛不到底：$N_{PE}=32$ 时 A 被固定重读 4 次，这一项
+不随 `reuse` 动。要把两头都压到 1，得让 tile 的**两个方向同时长**（$N_{PE}$ 也到 128），
+只长一头只省一半——这就是 tile 面积换带宽的兑换律。
+
 ## 约束
 
 `--vector-size` 必须是 `--block-size` 的整数倍（一个点积至少一个 MX block），
