@@ -200,6 +200,7 @@ pub(crate) fn simulate(
         buffer_tier: plan.tier.as_str().to_string(),
         buffer_act_blocks: plan.act_blocks,
         buffer_weight_blocks: plan.weight_blocks,
+        buffer_copies: plan.copies,
         buffer_resident_bytes: plan.resident_bytes,
         act_bytes: plan.act_bytes,
         weight_bytes: plan.weight_bytes,

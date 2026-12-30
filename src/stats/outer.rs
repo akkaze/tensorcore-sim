@@ -28,6 +28,8 @@ pub struct OuterProductStats {
     pub buffer_act_blocks: u64,
     /// Weight column blocks the buffer holds; zero when B streams.
     pub buffer_weight_blocks: u64,
+    /// Ping-pong copies of every refilled buffer: 2 with double buffering.
+    pub buffer_copies: u64,
     /// Bytes that tier keeps on chip at its peak; zero when nothing is kept.
     pub buffer_resident_bytes: u64,
     /// Padded activation bytes actually read.

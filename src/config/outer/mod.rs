@@ -147,9 +147,10 @@ impl OuterProductConfig {
     /// panel once and the streamed operand once per group, so the plan picks
     /// whichever needs fewer bytes and still fits.
     ///
-    /// `double_buffer` doubles the depth of the *streamed* side — while one
-    /// block is consumed the next is already in flight — but never of the panel,
-    /// because the panel is not re-fetched.
+    /// `double_buffer` ping-pongs the buffer: whatever is refilled while it is
+    /// read — the panel and the streamed block alike — keeps two copies, and the
+    /// fill writes into the copy the array is not reading. One buffer pays with
+    /// half the capacity instead of with port contention.
     pub fn buffer_plan(
         &self,
         m: usize,
@@ -166,42 +167,47 @@ impl OuterProductConfig {
         let weight_block = self.weight_block_bytes(k, weight);
         let act_total = act_block * rows;
         let weight_total = weight_block * cols;
+        let copies = if double_buffer { 2 } else { 1 };
+        // Nothing is re-fetched once both tensors sit on chip, so the resident
+        // tier needs one copy: ping-pong only pays for buffers that are refilled.
         if act_total + weight_total <= capacity_b {
             return BufferPlan {
                 tier: BufferTier::Resident,
                 act_blocks: rows,
                 weight_blocks: cols,
+                copies: 1,
                 resident_bytes: act_total + weight_total,
                 act_bytes: act_total,
                 weight_bytes: weight_total,
             };
         }
-        let depth = if double_buffer { 2 } else { 1 };
         let mut best: Option<BufferPlan> = None;
         // An activation panel reads A once and B once per row group.
-        if let Some(a) = blocks_that_fit(capacity_b, depth * weight_block, act_block)
+        if let Some(a) = blocks_that_fit(capacity_b, copies * weight_block, copies * act_block)
             .map(|a| a.min(rows))
             .filter(|a| *a > 0)
         {
             best = Some(BufferPlan {
                 tier: BufferTier::ActPanel,
                 act_blocks: a,
-                weight_blocks: depth,
-                resident_bytes: a * act_block + depth * weight_block,
+                weight_blocks: copies,
+                copies,
+                resident_bytes: copies * (a * act_block + weight_block),
                 act_bytes: act_total,
                 weight_bytes: ceil_div(rows, a) * weight_total,
             });
         }
         // A weight panel mirrors it, and wins when A is the bigger operand.
-        if let Some(b) = blocks_that_fit(capacity_b, depth * act_block, weight_block)
+        if let Some(b) = blocks_that_fit(capacity_b, copies * act_block, copies * weight_block)
             .map(|b| b.min(cols))
             .filter(|b| *b > 0)
         {
             let plan = BufferPlan {
                 tier: BufferTier::WeightPanel,
-                act_blocks: depth,
+                act_blocks: copies,
                 weight_blocks: b,
-                resident_bytes: depth * act_block + b * weight_block,
+                copies,
+                resident_bytes: copies * (b * weight_block + act_block),
                 act_bytes: ceil_div(cols, b) * act_total,
                 weight_bytes: weight_total,
             };
@@ -213,6 +219,7 @@ impl OuterProductConfig {
             tier: BufferTier::Streaming,
             act_blocks: 0,
             weight_blocks: 0,
+            copies,
             resident_bytes: 0,
             act_bytes: cols * act_total,
             weight_bytes: rows * weight_total,
@@ -289,6 +296,9 @@ pub struct BufferPlan {
     pub act_blocks: u64,
     /// Weight column blocks the buffer holds; zero when B streams.
     pub weight_blocks: u64,
+    /// Ping-pong copies of every buffer that is refilled while it is read: 2
+    /// with double buffering, 1 without.
+    pub copies: u64,
     /// Bytes the buffer holds at its peak; zero when nothing is kept.
     pub resident_bytes: u64,
     /// Activation bytes read from off chip over the whole GEMM.
@@ -411,19 +421,26 @@ mod tests {
         let resident = plan(128, true);
         assert_eq!(resident.tier, BufferTier::Resident);
         assert_eq!(resident.read_bytes(), 128 * 1024);
+        // A resident tier is never refilled, so it is not ping-ponged.
+        assert_eq!(resident.copies, 1);
 
-        // 64 KiB: a two-block panel plus a double-buffered weight stream, so B
-        // is read once per row group instead of once per row tile.
+        // 64 KiB ping-ponged keeps a one-block panel plus its stream copy, so B
+        // is read once per row tile instead of once per tile.
         let panel = plan(64, true);
         assert_eq!(panel.tier, BufferTier::ActPanel);
-        assert_eq!(panel.act_blocks, 2);
-        assert_eq!(panel.act_bytes, 64 * 1024);
-        assert_eq!(panel.weight_bytes, 2 * 64 * 1024);
+        assert_eq!(panel.act_blocks, 1);
+        assert_eq!(panel.copies, 2);
+        assert_eq!(panel.read_bytes(), 320 * 1024);
         assert_eq!(panel.resident_bytes, 64 * 1024);
 
-        // A one-block panel only fits without the second stream buffer.
+        // The same 64 KiB without the second copy holds three row blocks.
+        let single = plan(64, false);
+        assert_eq!(single.tier, BufferTier::ActPanel);
+        assert_eq!(single.act_blocks, 3);
+        assert_eq!(single.read_bytes(), 192 * 1024);
+
+        // A one-block panel needs 32 KiB, and only without ping-pong.
         assert_eq!(plan(32, false).tier, BufferTier::ActPanel);
-        assert_eq!(plan(32, false).weight_bytes, 4 * 64 * 1024);
         let streamed = plan(32, true);
         assert_eq!(streamed.tier, BufferTier::Streaming);
         // Every tile fetches both blocks: 4 x 4 x 32 KiB.
@@ -451,15 +468,15 @@ mod tests {
         // are the small operand and holding a panel of them beats holding A.
         let tall = outer.buffer_plan(1024, 128, 128, fp32, fp32, 64 * 1024, true);
         assert_eq!(tall.tier, BufferTier::WeightPanel);
-        // Two column blocks fit, so A is read ceil(4 / 2) = 2 times.
-        assert_eq!(tall.act_bytes, 1024 * 1024);
+        // One ping-ponged column block fits, so A is read once per column tile.
+        assert_eq!(tall.act_bytes, 2 * 1024 * 1024);
         assert_eq!(tall.weight_bytes, 64 * 1024);
 
         // Wide and short mirrors it: A becomes the small operand.
         let wide = outer.buffer_plan(128, 1024, 128, fp32, fp32, 64 * 1024, true);
         assert_eq!(wide.tier, BufferTier::ActPanel);
         assert_eq!(wide.act_bytes, 64 * 1024);
-        assert_eq!(wide.weight_bytes, 1024 * 1024);
+        assert_eq!(wide.weight_bytes, 2 * 1024 * 1024);
     }
 
     #[test]
@@ -474,11 +491,11 @@ mod tests {
         // each over 64 row and 64 column tiles.
         let plan = outer.buffer_plan(1024, 1024, 1024, fp16, fp16, 512 * 1024, true);
         assert_eq!(plan.tier, BufferTier::ActPanel);
-        // 512 KiB holds 14 row blocks beside the two streaming weight blocks,
-        // so the weights are read ceil(64 / 14) = 5 times instead of 64.
-        assert_eq!(plan.act_blocks, 14);
+        // 512 KiB ping-ponged holds seven row blocks beside the weight copy, so
+        // the weights are read ceil(64 / 7) = 10 times instead of 64.
+        assert_eq!(plan.act_blocks, 7);
         assert_eq!(plan.act_bytes, 2 * 1024 * 1024);
-        assert_eq!(plan.weight_bytes, 5 * 2 * 1024 * 1024);
-        assert_eq!(plan.resident_bytes, 14 * 32 * 1024 + 2 * 32 * 1024);
+        assert_eq!(plan.weight_bytes, 10 * 2 * 1024 * 1024);
+        assert_eq!(plan.resident_bytes, 2 * (7 * 32 * 1024 + 32 * 1024));
     }
 }
