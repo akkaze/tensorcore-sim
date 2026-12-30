@@ -18,8 +18,17 @@ jobs:
         with:
           python-version: "3.12"
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
       - name: Install docs dependencies
         run: pip install -r requirements-docs.txt
+
+      # Formulas are typeset during the build (hooks/math_svg.py), so the
+      # renderer needs MathJax under Node. The site itself ships no JavaScript.
+      - name: Install formula renderer
+        run: npm ci
 
       - name: Install d2
         run: |

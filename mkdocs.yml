@@ -57,18 +57,16 @@ markdown_extensions:
 
 extra_css:
   - stylesheets/extra.css
-
-extra_javascript:
-  - javascripts/mathjax.js
-  # MathJax 随仓库发布（SVG 输出，不依赖字体文件）：CDN 在部分网络下取不到，
-  # 取不到时正文里的 $…$ 会原样显示成源码。
-  - javascripts/mathjax/tex-mml-svg.js
+  - stylesheets/mathjax-svg.css
 
 # Keep d2 diagrams at the size they were drawn at instead of the column width.
 hooks:
   - hooks/d2_size.py
   - hooks/export_sources.py
   - hooks/lazy_images.py
+  # Formulas are typeset once, here, and shipped as SVG: the browser gets no
+  # MathJax at all (it used to download 2.1 MB per page). Needs `npm install`.
+  - hooks/math_svg.py
 
 nav:
   - 总览: index.md
