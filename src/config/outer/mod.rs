@@ -116,6 +116,26 @@ impl OuterProductConfig {
         result.bytes(self.rows as u64 * self.cols as u64)
     }
 
+    /// Operand bytes one issued outer product reads out of the row and column
+    /// buffers in that single cycle: one activation column of `rows` elements
+    /// and one weight row of `cols` elements.
+    ///
+    /// This is the *demand* the array puts on the buffers every cycle. The
+    /// buffers are banked, so whether they can serve it is a bank question
+    /// (bandwidth), not a capacity one.
+    pub fn feed_bytes_per_cycle(&self, act: ElemWidth, weight: ElemWidth) -> u64 {
+        act.bytes(self.rows as u64) + weight.bytes(self.cols as u64)
+    }
+
+    /// Accumulator registers for one output tile.
+    ///
+    /// Every PE keeps its own accumulator in the lane, so this is a register
+    /// file of `rows x cols` entries: it is neither part of `--sram-kb` nor
+    /// touched every cycle. Only the final drain of a tile leaves it.
+    pub fn accum_bytes(&self, acc: ElemWidth) -> u64 {
+        acc.bytes(self.rows as u64 * self.cols as u64)
+    }
+
     /// Which of the operands is held on chip, and how much of it, decided from
     /// the on-chip capacity alone.
     ///
@@ -367,6 +387,17 @@ mod tests {
         assert_eq!(outer.tile_operand_bytes(128, fp4, fp4), 2 * (2048 + 32 * 4));
         // The outer-product array accumulates in whatever the datapath says.
         assert_eq!(outer.tile_result_bytes(fp32), 32 * 32 * 4);
+    }
+
+    #[test]
+    fn a_cycle_reads_one_column_and_one_row_from_the_buffers() {
+        let outer = OuterProductConfig::default();
+        let fp32 = ElemWidth::plain(ElemType::Fp32);
+        // 32 activations along the rows and 32 weights along the columns per
+        // cycle, 4 B each: this is what the buffers must deliver every cycle.
+        assert_eq!(outer.feed_bytes_per_cycle(fp32, fp32), 256);
+        // Accumulators sit in the lanes as registers, outside --sram-kb.
+        assert_eq!(outer.accum_bytes(fp32), 4096);
     }
 
     #[test]

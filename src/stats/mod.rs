@@ -341,6 +341,16 @@ impl std::fmt::Display for Stats {
                 "  outer reads        : A {} B + B {} B, no reuse {} B",
                 outer.act_bytes, outer.weight_bytes, outer.operand_bytes
             )?;
+            writeln!(
+                f,
+                "  outer feed         : {} B/cycle demand, {} B/cycle from banks (x{})",
+                outer.feed_bytes_per_cycle, outer.buffer_bandwidth_b, outer.feed_cycles
+            )?;
+            writeln!(
+                f,
+                "  outer accumulators : {} B of registers per tile, outside --sram-kb",
+                outer.accum_bytes
+            )?;
         }
         // Only a microscaling datapath has anything to say here; a plain run
         // keeps the report it always had.

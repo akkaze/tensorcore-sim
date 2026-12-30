@@ -34,4 +34,15 @@ pub struct OuterProductStats {
     pub act_bytes: u64,
     /// Padded weight bytes actually read.
     pub weight_bytes: u64,
+    /// Operand bytes one issue takes out of the row/column buffers per cycle.
+    pub feed_bytes_per_cycle: u64,
+    /// Buffer read bandwidth of the bank model; `0` when the banks are off and
+    /// the buffer is treated as unbounded.
+    pub buffer_bandwidth_b: u64,
+    /// Cycles one outer product waits for the buffers; `1` when they keep up.
+    pub feed_cycles: u64,
+    /// Cycles lost to the buffer being narrower than one cycle's demand.
+    pub feed_stall_cycles: u64,
+    /// Accumulator registers of one tile: one per PE, outside the shared buffer.
+    pub accum_bytes: u64,
 }

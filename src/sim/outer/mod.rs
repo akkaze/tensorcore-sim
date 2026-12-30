@@ -161,15 +161,28 @@ pub(crate) fn simulate(
     write_buffer.record(written.requests, dram.tx_bytes());
     dram.wait(TAG_OUTPUT)?;
     dram.flush()?;
+    // The array reads one activation column and one weight row out of the
+    // buffers every cycle. A banked buffer delivers `banks x word x ports` per
+    // cycle, so a narrow buffer issues one outer product every `feed_cycles`
+    // cycles; `--sram-banks 0` keeps the buffer unbounded, as before.
+    let feed_bytes = outer.feed_bytes_per_cycle(widths.act, widths.weight);
+    let bank_bytes = cfg.memory.sram.bandwidth() as u64;
+    let feed_cycles = if bank_bytes == 0 {
+        1
+    } else {
+        div_ceil(feed_bytes.max(1), bank_bytes)
+    };
+    let feed_stall = issues * (feed_cycles - 1);
     // With a second buffer the next block is in flight while the current one is
     // consumed, so only the part the tile loop cannot hide is a stall; with a
     // single buffer every fetch is serialised with the tiles that need it.
     let mem_cycles = div_ceil(dram.ticks() - mem_start, ratio);
-    stats.stall_cycles = if cfg.double_buffer {
+    let mem_stall = if cfg.double_buffer {
         mem_cycles.saturating_sub(stats.compute_cycles)
     } else {
         mem_cycles
     };
+    stats.stall_cycles = mem_stall.max(feed_stall);
 
     stats.outer = Some(OuterProductStats {
         rows: outer.rows,
@@ -190,6 +203,11 @@ pub(crate) fn simulate(
         buffer_resident_bytes: plan.resident_bytes,
         act_bytes: plan.act_bytes,
         weight_bytes: plan.weight_bytes,
+        feed_bytes_per_cycle: feed_bytes,
+        buffer_bandwidth_b: bank_bytes,
+        feed_cycles,
+        feed_stall_cycles: feed_stall,
+        accum_bytes: outer.accum_bytes(widths.acc),
     });
 
     dram.finalize();
