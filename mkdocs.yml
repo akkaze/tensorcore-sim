@@ -76,7 +76,10 @@ nav:
   - 三种架构:
       - 总览与对比: implementations.md
       - 脉动阵列: systolic.md
-      - MX tensor core: mxcore.md
+      - MX tensor core:
+          - 计算与时间: mxcore.md
+          - 访存与缓冲: mxcore-memory.md
+          - 实测与判据: mxcore-results.md
       - 广播外积:
           - 计算与时间: outer.md
           - 访存与缓冲: outer-memory.md

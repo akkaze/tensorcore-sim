@@ -2,7 +2,8 @@
 
 > 本页讲 mxcore family：算什么、一拍做什么、算多少拍、性能怎么算。
 > MX 格式与元素类型见[数据通路与混合精度](datapath.md)，三族对比见
-> [三种架构总览](implementations.md)。
+> [三种架构总览](implementations.md)；访存模型见[访存与缓冲](mxcore-memory.md)，
+> 实测与判据见[实测与判据](mxcore-results.md)。
 
 ## 计算全景
 
@@ -106,56 +107,20 @@ $$
 \eta_{\text{map}}=\frac{\text{MACs}}{A_{\text{row}}B_{\text{col}}I\cdot V N_{PE}p}
 $$
 
-**片上流带宽**：一个 tile 要搬 $R_{\text{reuse}}\times K$ 的 A、
-$K\times N_{PE}$ 的 B、各自的 `E8M0` 缩放字节（每 32 元素 1 字节）和结果；按
-`--tcdm-bits` 折算成流周期。tile 的流周期超过它的计算周期时阵列挨饿，超出部分
-记入 `stall cycles`。
-
-**片外**：每个输出 tile 的 A/B 作为一次 DRAM 读、结果作为一次写，走与脉动阵列
-相同的 Ramulator 后端，`--double-buffer` 决定读延迟是否与计算重叠。
-
-## 访存侧与 DRAM 访问量
-
-tile 是访存的单位：一个 tile 搬 $R_{\text{reuse}}\times K$ 的 A、$K\times N_{PE}$ 的 B、
-两边的 E8M0 缩放字节（每 32 个元素 1 B、按行）和 $R_{\text{reuse}}\times N_{PE}$ 的结果：
+尾 tile 的浪费进 $\eta_{\text{map}}$，每 tile 重付一次的填充进计算利用率：
 
 $$
-D^{\text{tile}}_{\text{read}}
-= R_{\text{reuse}}K\,b_a+\frac{R_{\text{reuse}}K}{32}
-+ K N_{PE}\,b_w+\frac{K N_{PE}}{32}
+U_{\text{compute}}=\frac{\text{MACs}}{(T_{\text{compute}}+1)\,V N_{PE}p}
 $$
 
-tile 数是 $\lceil M/R_{\text{reuse}}\rceil\lceil N/N_{PE}\rceil$，乘上去就是整个 GEMM
-的读量（缩放在这里折进 $S_A$、$S_B$，约占数据量的 3%）：
+模型边界：`mxcore` 是这一族结构的解析模型——阵列宽度、$K$ 迭代数与填充都按寄存器
+算出，不复刻指令级调度、TCDM 端口仲裁与 RAW 冒险；`pipe_regs` 每 tile 重付一次
+（这一点与脉动阵列的波前不同），`tile_overhead` 默认 0，需要吸收不建模的每 tile
+代价时才设成正数。
 
-$$
-D_{\text{read}}=
-\left\lceil\frac{N}{N_{PE}}\right\rceil S_A+
-\left\lceil\frac{M}{R_{\text{reuse}}}\right\rceil S_B,
-\qquad
-S_A=MK\,b_a,\quad S_B=KN\,b_w
-$$
-
-**A 的重读次数就是列 tile 数，B 的重读次数就是行 tile 数**：$N_{PE}$ 管 A，
-$R_{\text{reuse}}$ 管 B，两者是「多花面积」与「多花缓冲」的兑换率。行列都只读一次是下界
-
-$$
-D^{\min}_{\text{read}}=S_A+S_B
-$$
-
-$128^3$、fp8、$V=32$、$N_{PE}=32$ 扫一遍 $R_{\text{reuse}}$（实测，含缩放字节）：
-
-| `reuse` | 行 tile | 读 / KiB | 相对下界 |
-|---------|---------|----------|----------|
-| 16 | 8 | 198 | 6.0× |
-| 32 | 4 | 132 | 4.0× |
-| 64 | 2 | 99 | 3.0× |
-| 128 | 1 | 82.5 | 2.5× |
-
-下界是 33 KiB（$S_A$、$S_B$ 各 16 KiB，加缩放）。`reuse` 翻倍，行 tile 数减半，读量按
-198 → 132 → 99 → 82.5 收敛，但收敛不到底：$N_{PE}=32$ 时 A 被固定重读 4 次，这一项
-不随 `reuse` 动。要把两头都压到 1，得让 tile 的**两个方向同时长**（$N_{PE}$ 也到 128），
-只长一头只省一半——这就是 tile 面积换带宽的兑换律。
+计算之外还有两笔账：TCDM 把 tile 搬进来、DRAM 把 tile 送上来。两者都不改每拍的
+计算量，只改 stall——折算方式、判据与时间式见[访存与缓冲](mxcore-memory.md)，
+实测见[实测与判据](mxcore-results.md)。
 
 ## 约束
 
@@ -167,3 +132,5 @@ $128^3$、fp8、$V=32$、$N_{PE}=32$ 扫一遍 $R_{\text{reuse}}$（实测，含
 block 大小来自 memory 配置，因此这三条约束里前两条在分派到 mxcore 时就会校验：
 把 `--block-size` 改小（例如 `16`）可以让 `vector-size 16` 的模板通过校验，代价是
 缩放字节翻倍。
+
+> 访存模型见[访存与缓冲](mxcore-memory.md)，实测、判据与形状见[实测与判据](mxcore-results.md)。
