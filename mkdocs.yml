@@ -85,19 +85,25 @@ nav:
       - 广播外积:
           - 计算与时间: outer.md
           - 访存与缓冲: outer-memory.md
+          - bank、layout 与时间: outer-banks.md
           - 实测与判据: outer-results.md
   - 数据流与并行:
       - 数据流与架构模板: dataflows.md
+      - 驻留与访问量: dataflows-reuse.md
       - 数据流变体: dataflows-variants.md
       - 数据通路与混合精度: datapath.md
       - 片上并行：旋钮、布局与集群: onchip-parallelism.md
+      - 片上布局与集群: onchip-layout-cluster.md
       - 片上 SRAM：bank 与相位: onchip-banks.md
       - 对齐粒度与带宽: onchip-alignment.md
       - 通道化张量格式: onchip-layout-formats.md
+      - 冲突的三种来源: onchip-conflicts.md
       - 片上 Roofline 与实测: onchip-roofline.md
       - 算子图与建模局限: onchip-epilogue.md
       - 多通道并行（片外）: memory-parallelism.md
+      - 张量布局与实现: memory-layouts.md
       - 通道数的收益与实测: memory-channels.md
+      - 交错粒度与复现: memory-interleave.md
   - 结果与实现:
       - 结果: results.md
       - 设计: design.md
