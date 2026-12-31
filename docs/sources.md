@@ -16,10 +16,11 @@ d2 代码块直接写在页面里，渲染由 `mkdocs-d2-plugin` 完成（`layou
 | 页面 | 内嵌图示源码（构建时导出） |
 |------|--------------|
 | 总览 | <a href="../figures/inline-index.txt">inline-index.txt</a> |
-| 命令行 | <a href="../figures/inline-cli.txt">inline-cli.txt</a> |
+| 命令行：示例、批量与输出 | <a href="../figures/inline-cli-workflows.txt">inline-cli-workflows.txt</a> |
 | Rust API | <a href="../figures/inline-api.txt">inline-api.txt</a> |
 | 设计 | <a href="../figures/inline-design.txt">inline-design.txt</a> |
-| 片上 SRAM：bank 与相位 | <a href="../figures/inline-onchip-banks.txt">inline-onchip-banks.txt</a> |
+| 设计：缓冲、位宽与地址 | <a href="../figures/inline-design-memory.txt">inline-design-memory.txt</a> |
+| 片上对齐粒度与带宽 | <a href="../figures/inline-onchip-alignment.txt">inline-onchip-alignment.txt</a> |
 | 通道化张量格式 | <a href="../figures/inline-onchip-layout-formats.txt">inline-onchip-layout-formats.txt</a> |
 | 算子图与建模局限 | <a href="../figures/inline-onchip-epilogue.txt">inline-onchip-epilogue.txt</a> |
 

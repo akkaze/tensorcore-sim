@@ -72,9 +72,11 @@ nav:
   - 总览: index.md
   - 使用:
       - 命令行: cli.md
+      - 示例与批量: cli-workflows.md
       - Rust API: api.md
   - 三种架构:
       - 总览与对比: implementations.md
+      - 三族横向对比: implementations-cross.md
       - 脉动阵列: systolic.md
       - MX tensor core:
           - 计算与时间: mxcore.md
@@ -90,6 +92,7 @@ nav:
       - 数据通路与混合精度: datapath.md
       - 片上并行：旋钮、布局与集群: onchip-parallelism.md
       - 片上 SRAM：bank 与相位: onchip-banks.md
+      - 对齐粒度与带宽: onchip-alignment.md
       - 通道化张量格式: onchip-layout-formats.md
       - 片上 Roofline 与实测: onchip-roofline.md
       - 算子图与建模局限: onchip-epilogue.md
@@ -98,5 +101,6 @@ nav:
   - 结果与实现:
       - 结果: results.md
       - 设计: design.md
+      - 缓冲与地址: design-memory.md
       - 源码导览: code-map.md
   - 图源与复现: sources.md
