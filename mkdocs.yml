@@ -103,12 +103,12 @@ nav:
           - 片上并行:
               - 旋钮与数据通路: onchip-parallelism.md
               - 布局与 τ: onchip-layout.md
-              - 集群: onchip-cluster.md
               - SRAM bank: onchip-banks.md
               - 多通道与阵列并行度: onchip-banks-parallel.md
               - 对齐粒度与带宽: onchip-alignment.md
               - 通道化张量格式: onchip-layout-formats.md
               - 冲突的三种来源: onchip-conflicts.md
+              - 集群: onchip-cluster.md
           - 片上实测与判据:
               - Roofline: onchip-roofline.md
               - 地址生成器: onchip-measure-layout.md
