@@ -71,13 +71,61 @@ hooks:
 nav:
   - 总览: index.md
   - 使用:
-      - 命令行: cli.md
-      - 示例与批量: cli-workflows.md
-      - Rust API: api.md
+      - 命令行:
+          - 通用参数: cli.md
+          - 片上并行与归约: cli-parallel.md
+          - 实现与数据通路: cli-family.md
+      - 示例与批量:
+          - 示例: cli-workflows.md
+          - 批量、topology 与输出: cli-batch.md
+      - Rust API:
+          - 一次调用与配置: api.md
+          - 模板、卷积与类型: api-templates.md
+          - 统计与错误: api-output.md
+          - 功能计算: api-arithmetic.md
   - 三种架构:
-      - 总览与对比: implementations.md
-      - 三族横向对比: implementations-cross.md
-      - 脉动阵列: systolic.md
+      - 总览与对比:
+          - 三种架构: implementations.md
+          - 共性与差异: implementations-shared.md
+          - 横向对比: implementations-cross.md
+          - 启动代价: implementations-startup.md
+          - 换形状: implementations-shapes.md
+          - 场景与约束: implementations-scenarios.md
+      - 脉动阵列:
+          - 计算与时间: systolic.md
+          - 数据流:
+              - 时序模型: dataflows.md
+              - 对角波前: dataflows-skew.md
+              - demand 矩阵: dataflows-demand.md
+              - 基本变体: dataflows-variants.md
+              - 混合变体: dataflows-hybrid.md
+              - 驻留与访问量: dataflows-reuse.md
+          - 片上并行:
+              - 旋钮与数据通路: onchip-parallelism.md
+              - 布局与 τ: onchip-layout.md
+              - 集群: onchip-cluster.md
+              - SRAM bank: onchip-banks.md
+              - 多通道与阵列并行度: onchip-banks-parallel.md
+              - 对齐粒度与带宽: onchip-alignment.md
+              - 通道化张量格式: onchip-layout-formats.md
+              - 冲突的三种来源: onchip-conflicts.md
+          - 片上实测与判据:
+              - Roofline: onchip-roofline.md
+              - 地址生成器: onchip-measure-layout.md
+              - 集群切分轴与缩放: onchip-measure-cluster.md
+              - 写出重叠: onchip-writeback.md
+              - 五条结论: onchip-summary.md
+              - 算子图与建模局限: onchip-epilogue.md
+          - 数据通路与混合精度: datapath.md
+          - 位宽与时序: datapath-timing.md
+          - 片外并行:
+              - 元素到通道: memory-parallelism.md
+              - 另一种通道绑定: memory-bind.md
+              - 张量布局与实现: memory-layouts.md
+              - 通道数的收益: memory-channels.md
+              - 控制器与通道: memory-controllers.md
+              - 交错粒度: memory-interleave.md
+              - 实测、复现与局限: memory-interleave-tests.md
       - MX tensor core:
           - 计算与时间: mxcore.md
           - 访存与缓冲: mxcore-memory.md
@@ -87,26 +135,11 @@ nav:
           - 访存与缓冲: outer-memory.md
           - bank、layout 与时间: outer-banks.md
           - 实测与判据: outer-results.md
-  - 数据流与并行:
-      - 数据流与架构模板: dataflows.md
-      - 驻留与访问量: dataflows-reuse.md
-      - 数据流变体: dataflows-variants.md
-      - 数据通路与混合精度: datapath.md
-      - 片上并行：旋钮、布局与集群: onchip-parallelism.md
-      - 片上布局与集群: onchip-layout-cluster.md
-      - 片上 SRAM：bank 与相位: onchip-banks.md
-      - 对齐粒度与带宽: onchip-alignment.md
-      - 通道化张量格式: onchip-layout-formats.md
-      - 冲突的三种来源: onchip-conflicts.md
-      - 片上 Roofline 与实测: onchip-roofline.md
-      - 算子图与建模局限: onchip-epilogue.md
-      - 多通道并行（片外）: memory-parallelism.md
-      - 张量布局与实现: memory-layouts.md
-      - 通道数的收益与实测: memory-channels.md
-      - 交错粒度与复现: memory-interleave.md
   - 结果与实现:
       - 结果: results.md
-      - 设计: design.md
+      - 设计:
+          - 五层账本: design.md
+          - 延迟公式: design-latency.md
       - 缓冲与地址: design-memory.md
       - 源码导览: code-map.md
   - 图源与复现: sources.md

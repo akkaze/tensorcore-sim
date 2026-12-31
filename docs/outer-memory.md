@@ -75,4 +75,4 @@ tile 一次、B 每个 row tile 一次）。
 取数顺序也跟着档位走：面板按行组装载一次，组内每个 column tile 只流一份 B 列块；
 `streaming` 则是每个 tile 各拉一次 A 和 B。写回始终是结尾一次性 $MN\,b_{acc}$。
 
-> 一个 tile 读多少、容量留住哪一档见[访存与缓冲](outer-memory.md)。
+> bank 打分与时间式见[bank、layout 与时间](outer-banks.md)，实测见[实测与判据](outer-results.md)。

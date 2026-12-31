@@ -1,7 +1,9 @@
-# 片上并行：旋钮、布局与集群
+# 片上并行：旋钮与数据通路
 
-> 本页只讲**片上**：SRAM bank、集群切分与片上布局；片外的通道与交错见
-> [多通道并行与张量布局](memory-parallelism.md)。
+> 本页是片上并行的入口：六个旋钮各管哪一层，以及片上片外那条数据通路。布局见
+> [布局与 τ](onchip-layout.md)，集群见[集群](onchip-cluster.md)，bank 账见
+> [SRAM bank](onchip-banks.md)，Roofline 与实测见[片上 Roofline](onchip-roofline.md)。
+> 片外的通道与交错见[多通道并行与张量布局](memory-parallelism.md)。
 
 > **适用范围**：这一页以**脉动实现**为参照。bank 打分在这一族里按一拍的行访问集实例化；
 > 广播外积用的是同一套打分，但对象换成两块缓冲各自的一个广播向量（见
@@ -14,15 +16,14 @@
 里的落位。这一页把同样的思路推到片上——**SRAM 也是逻辑多通道（$N_b$ 个 bank），计算也可以
 多集群并行，张量布局是脉动实现的一部分**——这三个旋钮各有各的代价：bank 越多聚合带宽越高，
 但每拍都要为冲突付周期；布局决定同一拍读到哪些 bank 字，代价是入口一次重排；集群越多算力越高，
-代价可能是权重或激活的复制流量。前面是旋钮与接口，带宽账、Roofline 与实测放在页尾。
+代价可能是权重或激活的复制流量。
 
-> 本页讲片上旋钮、张量布局与 $\tau$、集群切分。bank 与相位见
-> [片上 SRAM](onchip-banks.md)，通道化格式见[通道化张量格式](onchip-layout-formats.md)，
-> Roofline 与实测见[片上 Roofline](onchip-roofline.md)，算子图见[算子图与局限](onchip-epilogue.md)。
+> 本页只给旋钮与数据通路。布局 $\tau$ 见[布局与 τ](onchip-layout.md)，集群切分见
+> [集群](onchip-cluster.md)，bank 与相位见[SRAM bank](onchip-banks.md)，
+> 通道化格式见[通道化张量格式](onchip-layout-formats.md)，Roofline 与实测见
+> [片上 Roofline](onchip-roofline.md)，算子图见[算子图与局限](onchip-epilogue.md)。
 
-> 布局 τ 与集群怎么切见[片上布局与集群](onchip-layout-cluster.md)。
-
-## 1 怎么用：片上旋钮
+## 怎么用：片上旋钮
 
 这些维度都已经进了模型，但**默认全关**，所以已发布的数据仍可原样复现：
 
@@ -43,8 +44,8 @@
 
 上面这些旋钮各管一层，改一个只动一条链路。默认 `--sram-banks 0` 时 SRAM 只回答命中与否，命中不占周期；
 打开 bank 后，每拍还要对同一行的访问地址打分，把最忙 bank 的
-`ceil(load / P_p)` 折算成额外周期，并统计冲突拍数与峰值负载。下面第 4 节的
-$B_{sram}$、$\gamma$ 因此可以直接扫参数验证。
+`ceil(load / P_p)` 折算成额外周期，并统计冲突拍数与峰值负载。下面给出的
+$B_{sram}$、$\gamma$ 因此可以直接扫参数验证（推导见[SRAM bank](onchip-banks.md)）。
 
 一条可以直接复制的命令（16 通道、8 bank×16 B、`skewed` 布局、4 集群按 N 切）：
 
@@ -72,7 +73,8 @@ $N_b$ 个 bank 各取一个字并行喂阵列，算完再按多 bank 写回、�
 - 片外一层画成四个通道格，片上 SRAM 一层画成一条 bank 条，两者都是「一排可以同周期工作
   的单元」，差别只在数量由 `--dram-channels` 还是 `--sram-banks` 决定。
 - 右侧虚线框是集群数 $P$：它在每个集群内部再复制一套「SRAM + 阵列」，不在这条通路上
-  新增带宽层级，所以 $P$ 抬高的是计算上限而不是通道数（第 3 节、第 5 节）。
+  新增带宽层级，所以 $P$ 抬高的是计算上限而不是通道数（见[集群](onchip-cluster.md)与
+  [Roofline](onchip-roofline.md)）。
 - 图上标不出的量是两个粒度条件：$W_b$ 要整除事务 $B_{tx}$，$N_{ch}B_{ch}$ 不超过
   $N_bW_bP_p$；满足这两条，上下两级才能一拍对齐，不满足就只能多拍。
 
@@ -90,9 +92,7 @@ bank 供数、阵列乘加互不等待，下图把它们放进同一颗芯片里
 - 多个 bank 同周期并行：每个 bank 各出一条读写通道接到阵列（图示 8 条），一拍各取 1 字，
   写回走同一组通道；$B_{sram}$ 里的 $N_b$ 就是这排通道的条数，条数不够阵列就得摊成多拍。
 - bank 与通道之间只有地址映射：$\mathrm{bank}(a)$ 对 $N_b$ 取模，$\mathrm{ch}(a)$ 对
-  $N_{ch}$ 取模，两个数量之间没有等式（映射式见第 4 节）。
+  $N_{ch}$ 取模，两个数量之间没有等式（映射式见[SRAM bank](onchip-banks.md)）。
 - 两级的粒度差一档：片外按 64 B 事务搬，片上按 $W_b$ 取；$W_b$ 整除 $B_{tx}$ 时一条 line
   正好落到 $B_{tx}/W_b$ 个 bank 上，再让 $N_bW_bP_p$ 不低于 $N_{ch}B_{ch}$，片内就不会比
-  片外先饱和——这就是第 4 节 $B_{sram}$ 与 $B_{agg}$ 能直接比大小的前提。
-
-> 片上旋钮与报告指标见[片上并行](onchip-parallelism.md)。
+  片外先饱和——这就是 $B_{sram}$ 与 $B_{agg}$ 能直接比大小的前提。

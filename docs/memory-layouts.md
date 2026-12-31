@@ -4,7 +4,7 @@
 > 为什么需要多通道、通道数的收益见[多通道并行](memory-parallelism.md)与
 > [通道数的收益与实测](memory-channels.md)。
 
-## 3 张量布局：三种分块地址生成
+## 张量布局：三种分块地址生成
 
 布局不是图级的统一标准，而是**某个脉动实现的地址生成器**：列组广播、行组广播、对角波前
 需要的连续向量不同，所以 `--layout` 直接选一种，而不是追求全图统一。
@@ -12,7 +12,7 @@
 记元素在线性行主序里的编号 $e=rN+c$（$r$ 为 token 行，$c$ 为通道/列），元素宽度 $b$ 字节，
 分块宽度 $\tau$ 由 SRAM bank 字宽派生（$\tau b=W_b$）。四种地址函数是：
 
-**`contiguous`（默认）**：不做重排，通道完全由第 2 节的交错决定。
+**`contiguous`（默认）**：不做重排，通道完全由[交错粒度](memory-interleave.md)决定。
 
 $$
 a(r,c)=a_0+(rN+c)\,b
@@ -43,7 +43,7 @@ $$
 三种分块都把被分的那一维补齐到 $\tau$ 的倍数（padding 计入容量、不参与计算），
 所以元素到地址是**一一映射**，不会有两个元素抢同一地址。
 
-**通道仍然由地址低位决定**，与第 2 节完全一致：
+**通道仍然由地址低位决定**，与[元素到通道](memory-parallelism.md)完全一致：
 
 $$
 \mathrm{ch}=\left\lfloor \frac{a}{K}\right\rfloor \bmod N_{ch}
@@ -63,7 +63,7 @@ $$
 
 三种分块与 `contiguous` 的差别不在通道公式（都还是 $\lfloor a/K\rfloor \bmod N_{ch}$），
 而在**同一拍落到哪些地址**。要判断某个实现该用哪种，先看它的 PE 是按列组读、按行组读，
-还是按对角波前读；再看 $\tau b$ 是否等于 bank 字宽 $W_b$（粒度条件见第 6 节）。
+还是按对角波前读；再看 $\tau b$ 是否等于 bank 字宽 $W_b$（粒度条件见[交错粒度](memory-interleave.md)）。
 
 分块布局的代价是**入口一次重排**：从 `contiguous` 换到任何分块布局都要读一遍、写一遍，
 即 $2\times$ 张量字节数，单独记在 `layout_conversion_bytes` / `layout_conversion_cycles`；
@@ -71,7 +71,7 @@ $$
 [片上并行与张量布局](onchip-parallelism.md) 里同一配置下 `channel` / `token` / `skewed`
 的冲突周期对比。
 
-## 4 布局的实现
+## 布局的实现
 
 布局在语义上只有四档：`contiguous`（不重排）与 `channel` / `token` / `skewed` 三种分块。
 $\tau$ 有三种来源：
