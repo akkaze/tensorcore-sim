@@ -1,0 +1,3105 @@
+
+<!doctype html>
+<html lang="zh" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="脉动阵列、广播外积与 MX tensor core 三族矩阵乘法加速器的周期级模拟器 · Ramulator DRAM 后端">
+      
+      
+      
+        <link rel="canonical" href="https://akkaze.github.io/tensorcore-sim/onchip-alignment/">
+      
+      
+        <link rel="prev" href="../onchip-banks-parallel/">
+      
+      
+        <link rel="next" href="../onchip-layout-formats/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>对齐粒度与带宽 - TensorCore · 矩阵乘法加速器模拟器</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/extra.css">
+    
+      <link rel="stylesheet" href="../stylesheets/mathjax-svg.css">
+    
+      <link rel="stylesheet" href="../assets/stylesheets/mkdocs_d2_plugin.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#_1" class="md-skip">
+          跳转至
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="页眉">
+    <a href=".." title="TensorCore · 矩阵乘法加速器模拟器" class="md-header__button md-logo" aria-label="TensorCore · 矩阵乘法加速器模拟器" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            TensorCore · 矩阵乘法加速器模拟器
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              对齐粒度与带宽
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="切换为深色"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="切换为深色" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="切换为浅色"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="切换为浅色" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="搜索" placeholder="搜索" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="查找">
+        
+        <button type="reset" class="md-search__icon md-icon" title="清空当前内容" aria-label="清空当前内容" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            正在初始化搜索引擎
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/akkaze/tensorcore-sim" title="前往仓库" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    akkaze/tensorcore-sim
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+  
+
+<nav class="md-nav md-nav--primary md-nav--integrated" aria-label="导航栏" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="TensorCore · 矩阵乘法加速器模拟器" class="md-nav__button md-logo" aria-label="TensorCore · 矩阵乘法加速器模拟器" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    TensorCore · 矩阵乘法加速器模拟器
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/akkaze/tensorcore-sim" title="前往仓库" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    akkaze/tensorcore-sim
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    总览
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    使用
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    使用
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_1" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_1" id="__nav_2_1_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    命令行
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    命令行
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    通用参数
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cli-parallel/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    片上并行与归约
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cli-family/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实现与数据通路
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_2" id="__nav_2_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    示例与批量
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    示例与批量
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cli-workflows/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    示例
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cli-batch/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    批量、topology 与输出
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_3" id="__nav_2_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rust API
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Rust API
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    一次调用与配置
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api-templates/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    模板、卷积与类型
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api-output/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    统计与错误
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api-arithmetic/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    功能计算
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    三种架构
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    三种架构
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_1" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_1" id="__nav_3_1_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    总览与对比
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    总览与对比
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../implementations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    三种架构
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../implementations-shared/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    共性与差异
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../implementations-cross/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    横向对比
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../implementations-startup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    启动代价
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../implementations-shapes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    换形状
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3_2" id="__nav_3_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    脉动阵列
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    脉动阵列
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../systolic/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    计算与时间
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_2_2" id="__nav_3_2_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    数据流
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_2_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_2_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    数据流
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dataflows/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    时序模型
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dataflows-skew/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    对角波前
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dataflows-demand/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    demand 矩阵
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dataflows-variants/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    基本变体
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dataflows-hybrid/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    混合变体
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dataflows-reuse/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    驻留与访问量
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../datapath/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    数据通路与混合精度
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../datapath-timing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    位宽与时序
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2_5" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3_2_5" id="__nav_3_2_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    片上并行
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_2_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3_2_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    片上并行
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../onchip-parallelism/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    旋钮与数据通路
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../onchip-layout/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    布局与 τ
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../onchip-banks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SRAM bank
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../onchip-banks-parallel/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    多通道与阵列并行度
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    对齐粒度与带宽
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    对齐粒度与带宽
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="目录">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        对齐粒度与带宽，而不是对齐数量
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../onchip-layout-formats/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    通道化张量格式
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../onchip-conflicts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    冲突的三种来源
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../onchip-cluster/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    集群
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_2_6" id="__nav_3_2_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    片上实测与判据
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_2_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_2_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    片上实测与判据
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../onchip-roofline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Roofline
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../onchip-measure-layout/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    地址生成器
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../onchip-measure-cluster/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    集群切分轴与缩放
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../onchip-writeback/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    写出重叠
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../onchip-summary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    五条结论
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../onchip-epilogue/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    算子图与建模局限
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_2_7" id="__nav_3_2_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    片外并行
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_2_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_2_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    片外并行
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../memory-parallelism/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    元素到通道
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../memory-bind/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    另一种通道绑定
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../memory-layouts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    张量布局与实现
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../memory-channels/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    通道数的收益
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../memory-controllers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    控制器与通道
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../memory-interleave/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    交错粒度
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../memory-interleave-tests/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实测、复现与局限
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_3" id="__nav_3_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MX tensor core
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    MX tensor core
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mxcore/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    计算与时间
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mxcore-memory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    访存与缓冲
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mxcore-results/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实测与判据
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_4" id="__nav_3_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    广播外积
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    广播外积
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../outer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    计算与时间
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../outer-memory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    访存与缓冲
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../outer-banks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    bank、layout 与时间
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../outer-results/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实测与判据
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../implementations-scenarios/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    选型与场景
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    结果与实现
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    结果与实现
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../results/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    结果
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_2" id="__nav_4_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    设计
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    设计
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    五层账本
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design-latency/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    延迟公式
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design-memory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    缓冲与地址
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code-map/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    源码导览
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    图源与复现
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="导航栏" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href=".." class="md-path__link">
+        
+  <span class="md-ellipsis">
+    总览
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      
+  
+  
+    
+    
+      <li class="md-path__item">
+        <a href="../implementations/" class="md-path__link">
+          
+  <span class="md-ellipsis">
+    三种架构
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+    
+  
+
+      
+        
+  
+  
+    
+    
+      <li class="md-path__item">
+        <a href="../systolic/" class="md-path__link">
+          
+  <span class="md-ellipsis">
+    脉动阵列
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+    
+    
+      <li class="md-path__item">
+        <a href="../onchip-parallelism/" class="md-path__link">
+          
+  <span class="md-ellipsis">
+    片上并行
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<svg style="display: none;" id="MJX-SVG-global-cache"><defs><path id="MJX-TEX-N-5B" d="M118 -250V750H255V710H158V-210H255V-250H118Z"></path><path id="MJX-TEX-I-1D450" d="M34 159Q34 268 120 355T306 442Q362 442 394 418T427 355Q427 326 408 306T360 285Q341 285 330 295T319 325T330 359T352 380T366 386H367Q367 388 361 392T340 400T306 404Q276 404 249 390Q228 381 206 359Q162 315 142 235T121 119Q121 73 147 50Q169 26 205 26H209Q321 26 394 111Q403 121 406 121Q410 121 419 112T429 98T420 83T391 55T346 25T282 0T202 -11Q127 -11 81 37T34 159Z"></path><path id="MJX-TEX-N-2F" d="M423 750Q432 750 438 744T444 730Q444 725 271 248T92 -240Q85 -250 75 -250Q68 -250 62 -245T56 -231Q56 -221 230 257T407 740Q411 750 423 750Z"></path><path id="MJX-TEX-I-1D70F" d="M39 284Q18 284 18 294Q18 301 45 338T99 398Q134 425 164 429Q170 431 332 431Q492 431 497 429Q517 424 517 402Q517 388 508 376T485 360Q479 358 389 358T299 356Q298 355 283 274T251 109T233 20Q228 5 215 -4T186 -13Q153 -13 153 20V30L203 192Q214 228 227 272T248 336L254 357Q254 358 208 358Q206 358 197 358T183 359Q105 359 61 295Q56 287 53 286T39 284Z"></path><path id="MJX-TEX-N-2C" d="M78 35T78 60T94 103T137 121Q165 121 187 96T210 8Q210 -27 201 -60T180 -117T154 -158T130 -185T117 -194Q113 -194 104 -185T95 -172Q95 -168 106 -156T131 -126T157 -76T173 -3V9L172 8Q170 7 167 6T161 3T152 1T140 0Q113 0 96 17Z"></path><path id="MJX-TEX-N-A0" d=""></path><path id="MJX-TEX-I-2113" d="M345 104T349 104T361 95T369 80T352 59Q268 -20 206 -20Q170 -20 146 3T113 53T99 104L94 129Q94 130 79 116T48 86T28 70Q22 70 15 79T7 94Q7 98 12 103T58 147L91 179V185Q91 186 91 191T92 200Q92 282 128 400T223 612T336 705Q397 705 397 636V627Q397 453 194 233Q185 223 180 218T174 211T171 208T165 201L163 186Q159 142 159 123Q159 17 208 17Q228 17 253 30T293 56T335 94Q345 104 349 104ZM360 634Q360 655 354 661T336 668Q328 668 322 666T302 645T272 592Q252 547 229 467T192 330L179 273Q179 272 186 280T204 300T221 322Q327 453 355 590Q360 612 360 634Z"></path><path id="MJX-TEX-N-5D" d="M22 710V750H159V-250H22V-210H119V710H22Z"></path><path id="MJX-TEX-I-1D435" d="M231 637Q204 637 199 638T194 649Q194 676 205 682Q206 683 335 683Q594 683 608 681Q671 671 713 636T756 544Q756 480 698 429T565 360L555 357Q619 348 660 311T702 219Q702 146 630 78T453 1Q446 0 242 0Q42 0 39 2Q35 5 35 10Q35 17 37 24Q42 43 47 45Q51 46 62 46H68Q95 46 128 49Q142 52 147 61Q150 65 219 339T288 628Q288 635 231 637ZM649 544Q649 574 634 600T585 634Q578 636 493 637Q473 637 451 637T416 636H403Q388 635 384 626Q382 622 352 506Q352 503 351 500L320 374H401Q482 374 494 376Q554 386 601 434T649 544ZM595 229Q595 273 572 302T512 336Q506 337 429 337Q311 337 310 336Q310 334 293 263T258 122L240 52Q240 48 252 48T333 46Q422 46 429 47Q491 54 543 105T595 229Z"></path><path id="MJX-TEX-I-1D461" d="M26 385Q19 392 19 395Q19 399 22 411T27 425Q29 430 36 430T87 431H140L159 511Q162 522 166 540T173 566T179 586T187 603T197 615T211 624T229 626Q247 625 254 615T261 596Q261 589 252 549T232 470L222 433Q222 431 272 431H323Q330 424 330 420Q330 398 317 385H210L174 240Q135 80 135 68Q135 26 162 26Q197 26 230 60T283 144Q285 150 288 151T303 153H307Q322 153 322 145Q322 142 319 133Q314 117 301 95T267 48T216 6T155 -11Q125 -11 98 4T59 56Q57 64 57 83V101L92 241Q127 382 128 383Q128 385 77 385H26Z"></path><path id="MJX-TEX-I-1D465" d="M52 289Q59 331 106 386T222 442Q257 442 286 424T329 379Q371 442 430 442Q467 442 494 420T522 361Q522 332 508 314T481 292T458 288Q439 288 427 299T415 328Q415 374 465 391Q454 404 425 404Q412 404 406 402Q368 386 350 336Q290 115 290 78Q290 50 306 38T341 26Q378 26 414 59T463 140Q466 150 469 151T485 153H489Q504 153 504 145Q504 144 502 134Q486 77 440 33T333 -11Q263 -11 227 52Q186 -10 133 -10H127Q78 -10 57 16T35 71Q35 103 54 123T99 143Q142 143 142 101Q142 81 130 66T107 46T94 41L91 40Q91 39 97 36T113 29T132 26Q168 26 194 71Q203 87 217 139T245 247T261 313Q266 340 266 352Q266 380 251 392T217 404Q177 404 142 372T93 290Q91 281 88 280T72 278H58Q52 284 52 289Z"></path><path id="MJX-TEX-N-63" d="M370 305T349 305T313 320T297 358Q297 381 312 396Q317 401 317 402T307 404Q281 408 258 408Q209 408 178 376Q131 329 131 219Q131 137 162 90Q203 29 272 29Q313 29 338 55T374 117Q376 125 379 127T395 129H409Q415 123 415 120Q415 116 411 104T395 71T366 33T318 2T249 -11Q163 -11 99 53T34 214Q34 318 99 383T250 448T370 421T404 357Q404 334 387 320Z"></path><path id="MJX-TEX-N-68" d="M41 46H55Q94 46 102 60V68Q102 77 102 91T102 124T102 167T103 217T103 272T103 329Q103 366 103 407T103 482T102 542T102 586T102 603Q99 622 88 628T43 637H25V660Q25 683 27 683L37 684Q47 685 66 686T103 688Q120 689 140 690T170 693T181 694H184V367Q244 442 328 442Q451 442 463 329Q464 322 464 190V104Q464 66 466 59T477 49Q498 46 526 46H542V0H534L510 1Q487 2 460 2T422 3Q319 3 310 0H302V46H318Q379 46 379 62Q380 64 380 200Q379 335 378 343Q372 371 358 385T334 402T308 404Q263 404 229 370Q202 343 195 315T187 232V168V108Q187 78 188 68T191 55T200 49Q221 46 249 46H265V0H257L234 1Q210 2 183 2T145 3Q42 3 33 0H25V46H41Z"></path><path id="MJX-TEX-N-28" d="M94 250Q94 319 104 381T127 488T164 576T202 643T244 695T277 729T302 750H315H319Q333 750 333 741Q333 738 316 720T275 667T226 581T184 443T167 250T184 58T225 -81T274 -167T316 -220T333 -241Q333 -250 318 -250H315H302L274 -226Q180 -141 137 -14T94 250Z"></path><path id="MJX-TEX-I-1D44E" d="M33 157Q33 258 109 349T280 441Q331 441 370 392Q386 422 416 422Q429 422 439 414T449 394Q449 381 412 234T374 68Q374 43 381 35T402 26Q411 27 422 35Q443 55 463 131Q469 151 473 152Q475 153 483 153H487Q506 153 506 144Q506 138 501 117T481 63T449 13Q436 0 417 -8Q409 -10 393 -10Q359 -10 336 5T306 36L300 51Q299 52 296 50Q294 48 292 46Q233 -10 172 -10Q117 -10 75 30T33 157ZM351 328Q351 334 346 350T323 385T277 405Q242 405 210 374T160 293Q131 214 119 129Q119 126 119 118T118 106Q118 61 136 44T179 26Q217 26 254 59T298 110Q300 114 325 217T351 328Z"></path><path id="MJX-TEX-N-29" d="M60 749L64 750Q69 750 74 750H86L114 726Q208 641 251 514T294 250Q294 182 284 119T261 12T224 -76T186 -143T145 -194T113 -227T90 -246Q87 -249 86 -250H74Q66 -250 63 -250T58 -247T55 -238Q56 -237 66 -225Q221 -64 221 250T66 725Q56 737 55 738Q55 746 60 749Z"></path><path id="MJX-TEX-N-3D" d="M56 347Q56 360 70 367H707Q722 359 722 347Q722 336 708 328L390 327H72Q56 332 56 347ZM56 153Q56 168 72 173H708Q722 163 722 153Q722 140 707 133H70Q56 140 56 153Z"></path><path id="MJX-TEX-N-230A" d="M174 734Q174 735 175 737T177 740T180 744T184 747T189 749T196 750Q206 748 214 735V-210H310H373Q401 -210 411 -213T422 -230T411 -247T369 -251Q362 -251 338 -251T298 -250H190Q178 -246 174 -234V734Z"></path><path id="MJX-TEX-I-1D43E" d="M285 628Q285 635 228 637Q205 637 198 638T191 647Q191 649 193 661Q199 681 203 682Q205 683 214 683H219Q260 681 355 681Q389 681 418 681T463 682T483 682Q500 682 500 674Q500 669 497 660Q496 658 496 654T495 648T493 644T490 641T486 639T479 638T470 637T456 637Q416 636 405 634T387 623L306 305Q307 305 490 449T678 597Q692 611 692 620Q692 635 667 637Q651 637 651 648Q651 650 654 662T659 677Q662 682 676 682Q680 682 711 681T791 680Q814 680 839 681T869 682Q889 682 889 672Q889 650 881 642Q878 637 862 637Q787 632 726 586Q710 576 656 534T556 455L509 418L518 396Q527 374 546 329T581 244Q656 67 661 61Q663 59 666 57Q680 47 717 46H738Q744 38 744 37T741 19Q737 6 731 0H720Q680 3 625 3Q503 3 488 0H478Q472 6 472 9T474 27Q478 40 480 43T491 46H494Q544 46 544 71Q544 75 517 141T485 216L427 354L359 301L291 248L268 155Q245 63 245 58Q245 51 253 49T303 46H334Q340 37 340 35Q340 19 333 5Q328 0 317 0Q314 0 280 1T180 2Q118 2 85 2T49 1Q31 1 31 11Q31 13 34 25Q38 41 42 43T65 46Q92 46 125 49Q139 52 144 61Q147 65 216 339T285 628Z"></path><path id="MJX-TEX-N-230B" d="M229 734Q229 735 230 737T232 740T235 744T239 747T244 749T251 750Q262 748 269 735V-235Q266 -240 256 -249L147 -250H77Q43 -250 32 -247T21 -230T32 -213T72 -209Q79 -209 99 -209T133 -210H229V734Z"></path><path id="MJX-TEX-N-6D" d="M41 46H55Q94 46 102 60V68Q102 77 102 91T102 122T103 161T103 203Q103 234 103 269T102 328V351Q99 370 88 376T43 385H25V408Q25 431 27 431L37 432Q47 433 65 434T102 436Q119 437 138 438T167 441T178 442H181V402Q181 364 182 364T187 369T199 384T218 402T247 421T285 437Q305 442 336 442Q351 442 364 440T387 434T406 426T421 417T432 406T441 395T448 384T452 374T455 366L457 361L460 365Q463 369 466 373T475 384T488 397T503 410T523 422T546 432T572 439T603 442Q729 442 740 329Q741 322 741 190V104Q741 66 743 59T754 49Q775 46 803 46H819V0H811L788 1Q764 2 737 2T699 3Q596 3 587 0H579V46H595Q656 46 656 62Q657 64 657 200Q656 335 655 343Q649 371 635 385T611 402T585 404Q540 404 506 370Q479 343 472 315T464 232V168V108Q464 78 465 68T468 55T477 49Q498 46 526 46H542V0H534L510 1Q487 2 460 2T422 3Q319 3 310 0H302V46H318Q379 46 379 62Q380 64 380 200Q379 335 378 343Q372 371 358 385T334 402T308 404Q263 404 229 370Q202 343 195 315T187 232V168V108Q187 78 188 68T191 55T200 49Q221 46 249 46H265V0H257L234 1Q210 2 183 2T145 3Q42 3 33 0H25V46H41Z"></path><path id="MJX-TEX-N-6F" d="M28 214Q28 309 93 378T250 448Q340 448 405 380T471 215Q471 120 407 55T250 -10Q153 -10 91 57T28 214ZM250 30Q372 30 372 193V225V250Q372 272 371 288T364 326T348 362T317 390T268 410Q263 411 252 411Q222 411 195 399Q152 377 139 338T126 246V226Q126 130 145 91Q177 30 250 30Z"></path><path id="MJX-TEX-N-64" d="M376 495Q376 511 376 535T377 568Q377 613 367 624T316 637H298V660Q298 683 300 683L310 684Q320 685 339 686T376 688Q393 689 413 690T443 693T454 694H457V390Q457 84 458 81Q461 61 472 55T517 46H535V0Q533 0 459 -5T380 -11H373V44L365 37Q307 -11 235 -11Q158 -11 96 50T34 215Q34 315 97 378T244 442Q319 442 376 393V495ZM373 342Q328 405 260 405Q211 405 173 369Q146 341 139 305T131 211Q131 155 138 120T173 59Q203 26 251 26Q322 26 373 103V342Z"></path><path id="MJX-TEX-I-1D441" d="M234 637Q231 637 226 637Q201 637 196 638T191 649Q191 676 202 682Q204 683 299 683Q376 683 387 683T401 677Q612 181 616 168L670 381Q723 592 723 606Q723 633 659 637Q635 637 635 648Q635 650 637 660Q641 676 643 679T653 683Q656 683 684 682T767 680Q817 680 843 681T873 682Q888 682 888 672Q888 650 880 642Q878 637 858 637Q787 633 769 597L620 7Q618 0 599 0Q585 0 582 2Q579 5 453 305L326 604L261 344Q196 88 196 79Q201 46 268 46H278Q284 41 284 38T282 19Q278 6 272 0H259Q228 2 151 2Q123 2 100 2T63 2T46 1Q31 1 31 10Q31 14 34 26T39 40Q41 46 62 46Q130 49 150 85Q154 91 221 362L289 634Q287 635 234 637Z"></path><path id="MJX-TEX-I-210E" d="M137 683Q138 683 209 688T282 694Q294 694 294 685Q294 674 258 534Q220 386 220 383Q220 381 227 388Q288 442 357 442Q411 442 444 415T478 336Q478 285 440 178T402 50Q403 36 407 31T422 26Q450 26 474 56T513 138Q516 149 519 151T535 153Q555 153 555 145Q555 144 551 130Q535 71 500 33Q466 -10 419 -10H414Q367 -10 346 17T325 74Q325 90 361 192T398 345Q398 404 354 404H349Q266 404 205 306L198 293L164 158Q132 28 127 16Q114 -11 83 -11Q69 -11 59 -2T48 16Q48 30 121 320L195 616Q195 629 188 632T149 637H128Q122 643 122 645T124 664Q129 683 137 683Z"></path><path id="MJX-TEX-I-1D44A" d="M436 683Q450 683 486 682T553 680Q604 680 638 681T677 682Q695 682 695 674Q695 670 692 659Q687 641 683 639T661 637Q636 636 621 632T600 624T597 615Q597 603 613 377T629 138L631 141Q633 144 637 151T649 170T666 200T690 241T720 295T759 362Q863 546 877 572T892 604Q892 619 873 628T831 637Q817 637 817 647Q817 650 819 660Q823 676 825 679T839 682Q842 682 856 682T895 682T949 681Q1015 681 1034 683Q1048 683 1048 672Q1048 666 1045 655T1038 640T1028 637Q1006 637 988 631T958 617T939 600T927 584L923 578L754 282Q586 -14 585 -15Q579 -22 561 -22Q546 -22 542 -17Q539 -14 523 229T506 480L494 462Q472 425 366 239Q222 -13 220 -15T215 -19Q210 -22 197 -22Q178 -22 176 -15Q176 -12 154 304T131 622Q129 631 121 633T82 637H58Q51 644 51 648Q52 671 64 683H76Q118 680 176 680Q301 680 313 683H323Q329 677 329 674T327 656Q322 641 318 637H297Q236 634 232 620Q262 160 266 136L501 550L499 587Q496 629 489 632Q483 636 447 637Q428 637 422 639T416 648Q416 650 418 660Q419 664 420 669T421 676T424 680T428 682T436 683Z"></path><path id="MJX-TEX-I-1D44F" d="M73 647Q73 657 77 670T89 683Q90 683 161 688T234 694Q246 694 246 685T212 542Q204 508 195 472T180 418L176 399Q176 396 182 402Q231 442 283 442Q345 442 383 396T422 280Q422 169 343 79T173 -11Q123 -11 82 27T40 150V159Q40 180 48 217T97 414Q147 611 147 623T109 637Q104 637 101 637H96Q86 637 83 637T76 640T73 647ZM336 325V331Q336 405 275 405Q258 405 240 397T207 376T181 352T163 330L157 322L136 236Q114 150 114 114Q114 66 138 42Q154 26 178 26Q211 26 245 58Q270 81 285 114T318 219Q336 291 336 325Z"></path><path id="MJX-TEX-N-62" d="M307 -11Q234 -11 168 55L158 37Q156 34 153 28T147 17T143 10L138 1L118 0H98V298Q98 599 97 603Q94 622 83 628T38 637H20V660Q20 683 22 683L32 684Q42 685 61 686T98 688Q115 689 135 690T165 693T176 694H179V543Q179 391 180 391L183 394Q186 397 192 401T207 411T228 421T254 431T286 439T323 442Q401 442 461 379T522 216Q522 115 458 52T307 -11ZM182 98Q182 97 187 90T196 79T206 67T218 55T233 44T250 35T271 29T295 26Q330 26 363 46T412 113Q424 148 424 212Q424 287 412 323Q385 405 300 405Q270 405 239 390T188 347L182 339V98Z"></path><path id="MJX-TEX-N-61" d="M137 305T115 305T78 320T63 359Q63 394 97 421T218 448Q291 448 336 416T396 340Q401 326 401 309T402 194V124Q402 76 407 58T428 40Q443 40 448 56T453 109V145H493V106Q492 66 490 59Q481 29 455 12T400 -6T353 12T329 54V58L327 55Q325 52 322 49T314 40T302 29T287 17T269 6T247 -2T221 -8T190 -11Q130 -11 82 20T34 107Q34 128 41 147T68 188T116 225T194 253T304 268H318V290Q318 324 312 340Q290 411 215 411Q197 411 181 410T156 406T148 403Q170 388 170 359Q170 334 154 320ZM126 106Q126 75 150 51T209 26Q247 26 276 49T315 109Q317 116 318 175Q318 233 317 233Q309 233 296 232T251 223T193 203T147 166T126 106Z"></path><path id="MJX-TEX-N-6E" d="M41 46H55Q94 46 102 60V68Q102 77 102 91T102 122T103 161T103 203Q103 234 103 269T102 328V351Q99 370 88 376T43 385H25V408Q25 431 27 431L37 432Q47 433 65 434T102 436Q119 437 138 438T167 441T178 442H181V402Q181 364 182 364T187 369T199 384T218 402T247 421T285 437Q305 442 336 442Q450 438 463 329Q464 322 464 190V104Q464 66 466 59T477 49Q498 46 526 46H542V0H534L510 1Q487 2 460 2T422 3Q319 3 310 0H302V46H318Q379 46 379 62Q380 64 380 200Q379 335 378 343Q372 371 358 385T334 402T308 404Q263 404 229 370Q202 343 195 315T187 232V168V108Q187 78 188 68T191 55T200 49Q221 46 249 46H265V0H257L234 1Q210 2 183 2T145 3Q42 3 33 0H25V46H41Z"></path><path id="MJX-TEX-N-6B" d="M36 46H50Q89 46 97 60V68Q97 77 97 91T97 124T98 167T98 217T98 272T98 329Q98 366 98 407T98 482T98 542T97 586T97 603Q94 622 83 628T38 637H20V660Q20 683 22 683L32 684Q42 685 61 686T98 688Q115 689 135 690T165 693T176 694H179V463L180 233L240 287Q300 341 304 347Q310 356 310 364Q310 383 289 385H284V431H293Q308 428 412 428Q475 428 484 431H489V385H476Q407 380 360 341Q286 278 286 274Q286 273 349 181T420 79Q434 60 451 53T500 46H511V0H505Q496 3 418 3Q322 3 307 0H299V46H306Q330 48 330 65Q330 72 326 79Q323 84 276 153T228 222L176 176V120V84Q176 65 178 59T189 49Q210 46 238 46H254V0H246Q231 3 137 3T28 0H20V46H36Z"></path><path id="MJX-TEX-I-1D457" d="M297 596Q297 627 318 644T361 661Q378 661 389 651T403 623Q403 595 384 576T340 557Q322 557 310 567T297 596ZM288 376Q288 405 262 405Q240 405 220 393T185 362T161 325T144 293L137 279Q135 278 121 278H107Q101 284 101 286T105 299Q126 348 164 391T252 441Q253 441 260 441T272 442Q296 441 316 432Q341 418 354 401T367 348V332L318 133Q267 -67 264 -75Q246 -125 194 -164T75 -204Q25 -204 7 -183T-12 -137Q-12 -110 7 -91T53 -71Q70 -71 82 -81T95 -112Q95 -148 63 -167Q69 -168 77 -168Q111 -168 139 -140T182 -74L193 -32Q204 11 219 72T251 197T278 308T289 365Q289 372 288 376Z"></path><path id="MJX-TEX-I-1D456" d="M184 600Q184 624 203 642T247 661Q265 661 277 649T290 619Q290 596 270 577T226 557Q211 557 198 567T184 600ZM21 287Q21 295 30 318T54 369T98 420T158 442Q197 442 223 419T250 357Q250 340 236 301T196 196T154 83Q149 61 149 51Q149 26 166 26Q175 26 185 29T208 43T235 78T260 137Q263 149 265 151T282 153Q302 153 302 143Q302 135 293 112T268 61T223 11T161 -11Q129 -11 102 10T74 74Q74 91 79 106T122 220Q160 321 166 341T173 380Q173 404 156 404H154Q124 404 99 371T61 287Q60 286 59 284T58 281T56 279T53 278T49 278T41 278H27Q21 284 21 287Z"></path><path id="MJX-TEX-N-2223" d="M139 -249H137Q125 -249 119 -235V251L120 737Q130 750 139 750Q152 750 159 735V-235Q151 -249 141 -249H139Z"></path><path id="MJX-TEX-N-2264" d="M674 636Q682 636 688 630T694 615T687 601Q686 600 417 472L151 346L399 228Q687 92 691 87Q694 81 694 76Q694 58 676 56H670L382 192Q92 329 90 331Q83 336 83 348Q84 359 96 365Q104 369 382 500T665 634Q669 636 674 636ZM84 -118Q84 -108 99 -98H678Q694 -104 694 -118Q694 -130 679 -138H98Q84 -131 84 -118Z"></path><path id="MJX-TEX-I-1D443" d="M287 628Q287 635 230 637Q206 637 199 638T192 648Q192 649 194 659Q200 679 203 681T397 683Q587 682 600 680Q664 669 707 631T751 530Q751 453 685 389Q616 321 507 303Q500 302 402 301H307L277 182Q247 66 247 59Q247 55 248 54T255 50T272 48T305 46H336Q342 37 342 35Q342 19 335 5Q330 0 319 0Q316 0 282 1T182 2Q120 2 87 2T51 1Q33 1 33 11Q33 13 36 25Q40 41 44 43T67 46Q94 46 127 49Q141 52 146 61Q149 65 218 339T287 628ZM645 554Q645 567 643 575T634 597T609 619T560 635Q553 636 480 637Q463 637 445 637T416 636T404 636Q391 635 386 627Q384 621 367 550T332 412T314 344Q314 342 395 342H407H430Q542 342 590 392Q617 419 631 471T645 554Z"></path><path id="MJX-TEX-I-1D45D" d="M23 287Q24 290 25 295T30 317T40 348T55 381T75 411T101 433T134 442Q209 442 230 378L240 387Q302 442 358 442Q423 442 460 395T497 281Q497 173 421 82T249 -10Q227 -10 210 -4Q199 1 187 11T168 28L161 36Q160 35 139 -51T118 -138Q118 -144 126 -145T163 -148H188Q194 -155 194 -157T191 -175Q188 -187 185 -190T172 -194Q170 -194 161 -194T127 -193T65 -192Q-5 -192 -24 -194H-32Q-39 -187 -39 -183Q-37 -156 -26 -148H-6Q28 -147 33 -136Q36 -130 94 103T155 350Q156 355 156 364Q156 405 131 405Q109 405 94 377T71 316T59 280Q57 278 43 278H29Q23 284 23 287ZM178 102Q200 26 252 26Q282 26 310 49T356 107Q374 141 392 215T411 325V331Q411 405 350 405Q339 405 328 402T306 393T286 380T269 365T254 350T243 336T235 326L232 322Q232 321 229 308T218 264T204 212Q178 106 178 102Z"></path><path id="MJX-TEX-N-2E" d="M78 60Q78 84 95 102T138 120Q162 120 180 104T199 61Q199 36 182 18T139 0T96 17T78 60Z"></path><path id="MJX-TEX-I-1D462" d="M21 287Q21 295 30 318T55 370T99 420T158 442Q204 442 227 417T250 358Q250 340 216 246T182 105Q182 62 196 45T238 27T291 44T328 78L339 95Q341 99 377 247Q407 367 413 387T427 416Q444 431 463 431Q480 431 488 421T496 402L420 84Q419 79 419 68Q419 43 426 35T447 26Q469 29 482 57T512 145Q514 153 532 153Q551 153 551 144Q550 139 549 130T540 98T523 55T498 17T462 -8Q454 -10 438 -10Q372 -10 347 46Q345 45 336 36T318 21T296 6T267 -6T233 -11Q189 -11 155 7Q103 38 103 113Q103 170 138 262T173 379Q173 380 173 381Q173 390 173 393T169 400T158 404H154Q131 404 112 385T82 344T65 302T57 280Q55 278 41 278H27Q21 284 21 287Z"></path><path id="MJX-TEX-I-1D45C" d="M201 -11Q126 -11 80 38T34 156Q34 221 64 279T146 380Q222 441 301 441Q333 441 341 440Q354 437 367 433T402 417T438 387T464 338T476 268Q476 161 390 75T201 -11ZM121 120Q121 70 147 48T206 26Q250 26 289 58T351 142Q360 163 374 216T388 308Q388 352 370 375Q346 405 306 405Q243 405 195 347Q158 303 140 230T121 120Z"></path><path id="MJX-TEX-I-1D459" d="M117 59Q117 26 142 26Q179 26 205 131Q211 151 215 152Q217 153 225 153H229Q238 153 241 153T246 151T248 144Q247 138 245 128T234 90T214 43T183 6T137 -11Q101 -11 70 11T38 85Q38 97 39 102L104 360Q167 615 167 623Q167 626 166 628T162 632T157 634T149 635T141 636T132 637T122 637Q112 637 109 637T101 638T95 641T94 647Q94 649 96 661Q101 680 107 682T179 688Q194 689 213 690T243 693T254 694Q266 694 266 686Q266 675 193 386T118 83Q118 81 118 75T117 65V59Z"></path><path id="MJX-TEX-I-1D45F" d="M21 287Q22 290 23 295T28 317T38 348T53 381T73 411T99 433T132 442Q161 442 183 430T214 408T225 388Q227 382 228 382T236 389Q284 441 347 441H350Q398 441 422 400Q430 381 430 363Q430 333 417 315T391 292T366 288Q346 288 334 299T322 328Q322 376 378 392Q356 405 342 405Q286 405 239 331Q229 315 224 298T190 165Q156 25 151 16Q138 -11 108 -11Q95 -11 87 -5T76 7T74 17Q74 30 114 189T154 366Q154 405 128 405Q107 405 92 377T68 316T57 280Q55 278 41 278H27Q21 284 21 287Z"></path><path id="MJX-TEX-I-1D464" d="M580 385Q580 406 599 424T641 443Q659 443 674 425T690 368Q690 339 671 253Q656 197 644 161T609 80T554 12T482 -11Q438 -11 404 5T355 48Q354 47 352 44Q311 -11 252 -11Q226 -11 202 -5T155 14T118 53T104 116Q104 170 138 262T173 379Q173 380 173 381Q173 390 173 393T169 400T158 404H154Q131 404 112 385T82 344T65 302T57 280Q55 278 41 278H27Q21 284 21 287Q21 293 29 315T52 366T96 418T161 441Q204 441 227 416T250 358Q250 340 217 250T184 111Q184 65 205 46T258 26Q301 26 334 87L339 96V119Q339 122 339 128T340 136T341 143T342 152T345 165T348 182T354 206T362 238T373 281Q402 395 406 404Q419 431 449 431Q468 431 475 421T483 402Q483 389 454 274T422 142Q420 131 420 107V100Q420 85 423 71T442 42T487 26Q558 26 600 148Q609 171 620 213T632 273Q632 306 619 325T593 357T580 385Z"></path><path id="MJX-TEX-I-1D43B" d="M228 637Q194 637 192 641Q191 643 191 649Q191 673 202 682Q204 683 219 683Q260 681 355 681Q389 681 418 681T463 682T483 682Q499 682 499 672Q499 670 497 658Q492 641 487 638H485Q483 638 480 638T473 638T464 637T455 637Q416 636 405 634T387 623Q384 619 355 500Q348 474 340 442T328 395L324 380Q324 378 469 378H614L615 381Q615 384 646 504Q674 619 674 627T617 637Q594 637 587 639T580 648Q580 650 582 660Q586 677 588 679T604 682Q609 682 646 681T740 680Q802 680 835 681T871 682Q888 682 888 672Q888 645 876 638H874Q872 638 869 638T862 638T853 637T844 637Q805 636 794 634T776 623Q773 618 704 340T634 58Q634 51 638 51Q646 48 692 46H723Q729 38 729 37T726 19Q722 6 716 0H701Q664 2 567 2Q533 2 504 2T458 2T437 1Q420 1 420 10Q420 15 423 24Q428 43 433 45Q437 46 448 46H454Q481 46 514 49Q520 50 522 50T528 55T534 64T540 82T547 110T558 153Q565 181 569 198Q602 330 602 331T457 332H312L279 197Q245 63 245 58Q245 51 253 49T303 46H334Q340 38 340 37T337 19Q333 6 327 0H312Q275 2 178 2Q144 2 115 2T69 2T48 1Q31 1 31 10Q31 12 34 24Q39 43 44 45Q48 46 59 46H65Q92 46 125 49Q139 52 144 61Q147 65 216 339T285 628Q285 635 228 637Z"></path><path id="MJX-TEX-N-38" d="M70 417T70 494T124 618T248 666Q319 666 374 624T429 515Q429 485 418 459T392 417T361 389T335 371T324 363L338 354Q352 344 366 334T382 323Q457 264 457 174Q457 95 399 37T249 -22Q159 -22 101 29T43 155Q43 263 172 335L154 348Q133 361 127 368Q70 417 70 494ZM286 386L292 390Q298 394 301 396T311 403T323 413T334 425T345 438T355 454T364 471T369 491T371 513Q371 556 342 586T275 624Q268 625 242 625Q201 625 165 599T128 534Q128 511 141 492T167 463T217 431Q224 426 228 424L286 386ZM250 21Q308 21 350 55T392 137Q392 154 387 169T375 194T353 216T330 234T301 253T274 270Q260 279 244 289T218 306L210 311Q204 311 181 294T133 239T107 157Q107 98 150 60T250 21Z"></path><path id="MJX-TEX-N-34" d="M462 0Q444 3 333 3Q217 3 199 0H190V46H221Q241 46 248 46T265 48T279 53T286 61Q287 63 287 115V165H28V211L179 442Q332 674 334 675Q336 677 355 677H373L379 671V211H471V165H379V114Q379 73 379 66T385 54Q393 47 442 46H471V0H462ZM293 211V545L74 212L183 211H293Z"></path><path id="MJX-TEX-N-2B" d="M56 237T56 250T70 270H369V420L370 570Q380 583 389 583Q402 583 409 568V270H707Q722 262 722 250T707 230H409V-68Q401 -82 391 -82H389H387Q375 -82 369 -68V230H70Q56 237 56 250Z"></path><path id="MJX-TEX-I-1D444" d="M399 -80Q399 -47 400 -30T402 -11V-7L387 -11Q341 -22 303 -22Q208 -22 138 35T51 201Q50 209 50 244Q50 346 98 438T227 601Q351 704 476 704Q514 704 524 703Q621 689 680 617T740 435Q740 255 592 107Q529 47 461 16L444 8V3Q444 2 449 -24T470 -66T516 -82Q551 -82 583 -60T625 -3Q631 11 638 11Q647 11 649 2Q649 -6 639 -34T611 -100T557 -165T481 -194Q399 -194 399 -87V-80ZM636 468Q636 523 621 564T580 625T530 655T477 665Q429 665 379 640Q277 591 215 464T153 216Q153 110 207 59Q231 38 236 38V46Q236 86 269 120T347 155Q372 155 390 144T417 114T429 82T435 55L448 64Q512 108 557 185T619 334T636 468ZM314 18Q362 18 404 39L403 49Q399 104 366 115Q354 117 347 117Q344 117 341 117T337 118Q317 118 296 98T274 52Q274 18 314 18Z"></path><path id="MJX-TEX-I-1D45B" d="M21 287Q22 293 24 303T36 341T56 388T89 425T135 442Q171 442 195 424T225 390T231 369Q231 367 232 367L243 378Q304 442 382 442Q436 442 469 415T503 336T465 179T427 52Q427 26 444 26Q450 26 453 27Q482 32 505 65T540 145Q542 153 560 153Q580 153 580 145Q580 144 576 130Q568 101 554 73T508 17T439 -10Q392 -10 371 17T350 73Q350 92 386 193T423 345Q423 404 379 404H374Q288 404 229 303L222 291L189 157Q156 26 151 16Q138 -11 108 -11Q95 -11 87 -5T76 7T74 17Q74 30 112 180T152 343Q153 348 153 366Q153 405 129 405Q91 405 66 305Q60 285 60 284Q58 278 41 278H27Q21 284 21 287Z"></path><path id="MJX-TEX-I-1D463" d="M173 380Q173 405 154 405Q130 405 104 376T61 287Q60 286 59 284T58 281T56 279T53 278T49 278T41 278H27Q21 284 21 287Q21 294 29 316T53 368T97 419T160 441Q202 441 225 417T249 361Q249 344 246 335Q246 329 231 291T200 202T182 113Q182 86 187 69Q200 26 250 26Q287 26 319 60T369 139T398 222T409 277Q409 300 401 317T383 343T365 361T357 383Q357 405 376 424T417 443Q436 443 451 425T467 367Q467 340 455 284T418 159T347 40T241 -11Q177 -11 139 22Q102 54 102 117Q102 148 110 181T151 298Q173 362 173 380Z"></path><path id="MJX-TEX-N-32" d="M109 429Q82 429 66 447T50 491Q50 562 103 614T235 666Q326 666 387 610T449 465Q449 422 429 383T381 315T301 241Q265 210 201 149L142 93L218 92Q375 92 385 97Q392 99 409 186V189H449V186Q448 183 436 95T421 3V0H50V19V31Q50 38 56 46T86 81Q115 113 136 137Q145 147 170 174T204 211T233 244T261 278T284 308T305 340T320 369T333 401T340 431T343 464Q343 527 309 573T212 619Q179 619 154 602T119 569T109 550Q109 549 114 549Q132 549 151 535T170 489Q170 464 154 447T109 429Z"></path><path id="MJX-TEX-I-1D447" d="M40 437Q21 437 21 445Q21 450 37 501T71 602L88 651Q93 669 101 677H569H659Q691 677 697 676T704 667Q704 661 687 553T668 444Q668 437 649 437Q640 437 637 437T631 442L629 445Q629 451 635 490T641 551Q641 586 628 604T573 629Q568 630 515 631Q469 631 457 630T439 622Q438 621 368 343T298 60Q298 48 386 46Q418 46 427 45T436 36Q436 31 433 22Q429 4 424 1L422 0Q419 0 415 0Q410 0 363 1T228 2Q99 2 64 0H49Q43 6 43 9T45 27Q49 40 55 46H83H94Q174 46 189 55Q190 56 191 56Q196 59 201 76T241 233Q258 301 269 344Q339 619 339 625Q339 630 310 630H279Q212 630 191 624Q146 614 121 583T67 467Q60 445 57 441T43 437H40Z"></path><path id="MJX-TEX-N-2248" d="M55 319Q55 360 72 393T114 444T163 472T205 482Q207 482 213 482T223 483Q262 483 296 468T393 413L443 381Q502 346 553 346Q609 346 649 375T694 454Q694 465 698 474T708 483Q722 483 722 452Q722 386 675 338T555 289Q514 289 468 310T388 357T308 404T224 426Q164 426 125 393T83 318Q81 289 69 289Q55 289 55 319ZM55 85Q55 126 72 159T114 210T163 238T205 248Q207 248 213 248T223 249Q262 249 296 234T393 179L443 147Q502 112 553 112Q609 112 649 141T694 220Q694 249 708 249T722 217Q722 153 675 104T555 55Q514 55 468 76T388 123T308 170T224 192Q164 192 125 159T83 84Q80 55 69 55Q55 55 55 85Z"></path><path id="MJX-TEX-N-78" d="M201 0Q189 3 102 3Q26 3 17 0H11V46H25Q48 47 67 52T96 61T121 78T139 96T160 122T180 150L226 210L168 288Q159 301 149 315T133 336T122 351T113 363T107 370T100 376T94 379T88 381T80 383Q74 383 44 385H16V431H23Q59 429 126 429Q219 429 229 431H237V385Q201 381 201 369Q201 367 211 353T239 315T268 274L272 270L297 304Q329 345 329 358Q329 364 327 369T322 376T317 380T310 384L307 385H302V431H309Q324 428 408 428Q487 428 493 431H499V385H492Q443 385 411 368Q394 360 377 341T312 257L296 236L358 151Q424 61 429 57T446 50Q464 46 499 46H516V0H510H502Q494 1 482 1T457 2T432 2T414 3Q403 3 377 3T327 1L304 0H295V46H298Q309 46 320 51T331 63Q331 65 291 120L250 175Q249 174 219 133T185 88Q181 83 181 74Q181 63 188 55T206 46Q208 46 208 23V0H201Z"></path><path id="MJX-TEX-S3-28" d="M701 -940Q701 -943 695 -949H664Q662 -947 636 -922T591 -879T537 -818T475 -737T412 -636T350 -511T295 -362T250 -186T221 17T209 251Q209 962 573 1361Q596 1386 616 1405T649 1437T664 1450H695Q701 1444 701 1441Q701 1436 681 1415T629 1356T557 1261T476 1118T400 927T340 675T308 359Q306 321 306 250Q306 -139 400 -430T690 -924Q701 -936 701 -940Z"></path><path id="MJX-TEX-I-1D45A" d="M21 287Q22 293 24 303T36 341T56 388T88 425T132 442T175 435T205 417T221 395T229 376L231 369Q231 367 232 367L243 378Q303 442 384 442Q401 442 415 440T441 433T460 423T475 411T485 398T493 385T497 373T500 364T502 357L510 367Q573 442 659 442Q713 442 746 415T780 336Q780 285 742 178T704 50Q705 36 709 31T724 26Q752 26 776 56T815 138Q818 149 821 151T837 153Q857 153 857 145Q857 144 853 130Q845 101 831 73T785 17T716 -10Q669 -10 648 17T627 73Q627 92 663 193T700 345Q700 404 656 404H651Q565 404 506 303L499 291L466 157Q433 26 428 16Q415 -11 385 -11Q372 -11 364 -4T353 8T350 18Q350 29 384 161L420 307Q423 322 423 345Q423 404 379 404H374Q288 404 229 303L222 291L189 157Q156 26 151 16Q138 -11 108 -11Q95 -11 87 -5T76 7T74 17Q74 30 112 181Q151 335 151 342Q154 357 154 369Q154 405 129 405Q107 405 92 377T69 316T57 280Q55 278 41 278H27Q21 284 21 287Z"></path><path id="MJX-TEX-I-1D452" d="M39 168Q39 225 58 272T107 350T174 402T244 433T307 442H310Q355 442 388 420T421 355Q421 265 310 237Q261 224 176 223Q139 223 138 221Q138 219 132 186T125 128Q125 81 146 54T209 26T302 45T394 111Q403 121 406 121Q410 121 419 112T429 98T420 82T390 55T344 24T281 -1T205 -11Q126 -11 83 42T39 168ZM373 353Q367 405 305 405Q272 405 244 391T199 357T170 316T154 280T149 261Q149 260 169 260Q282 260 327 284T373 353Z"></path><path id="MJX-TEX-S3-29" d="M34 1438Q34 1446 37 1448T50 1450H56H71Q73 1448 99 1423T144 1380T198 1319T260 1238T323 1137T385 1013T440 864T485 688T514 485T526 251Q526 134 519 53Q472 -519 162 -860Q139 -885 119 -904T86 -936T71 -949H56Q43 -949 39 -947T34 -937Q88 -883 140 -813Q428 -430 428 251Q428 453 402 628T338 922T245 1146T145 1309T46 1425Q44 1427 42 1429T39 1433T36 1436L34 1438Z"></path><path id="MJX-TEX-I-1D454" d="M311 43Q296 30 267 15T206 0Q143 0 105 45T66 160Q66 265 143 353T314 442Q361 442 401 394L404 398Q406 401 409 404T418 412T431 419T447 422Q461 422 470 413T480 394Q480 379 423 152T363 -80Q345 -134 286 -169T151 -205Q10 -205 10 -137Q10 -111 28 -91T74 -71Q89 -71 102 -80T116 -111Q116 -121 114 -130T107 -144T99 -154T92 -162L90 -164H91Q101 -167 151 -167Q189 -167 211 -155Q234 -144 254 -122T282 -75Q288 -56 298 -13Q311 35 311 43ZM384 328L380 339Q377 350 375 354T369 368T359 382T346 393T328 402T306 405Q262 405 221 352Q191 313 171 233T151 117Q151 38 213 38Q269 38 323 108L331 118L384 328Z"></path></defs></svg><h1 id="_1">片上对齐粒度与带宽</h1>
+<blockquote>
+<p>本页只讲一件事：为什么决定供数的是对齐<strong>粒度</strong>（每拍多少字）而不是对齐<strong>数量</strong>
+（每拍多少路）。多通道布局怎么变成并行度见<a href="../onchip-banks/">片上 SRAM：bank 与相位</a>，
+通道化张量格式见<a href="../onchip-layout-formats/">通道化张量格式</a>。</p>
+</blockquote>
+<h2 id="_2">对齐粒度与带宽，而不是对齐数量</h2>
+<p>连续串行布局（<code>[token, CH]</code>、NCHW 之类，读写都沿连续地址顺序进行）把通道维夹在中间，
+一个 tile 的连续 span 会被切成碎片：burst 不满、bank 边界和 tile 边界错位、列组拿不到整字。
+对采用列组 / 行组广播的脉动实现，可以把张量转换成 <mjx-container class="MathJax" jax="SVG" style="position: relative;"><svg style="vertical-align: -0.566ex;" xmlns="http://www.w3.org/2000/svg" width="9.795ex" height="2.262ex" role="img" focusable="false" viewBox="0 -750 4329.3 1000" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true"><g stroke="currentColor" fill="currentColor" stroke-width="0" transform="scale(1,-1)"><g data-mml-node="math"><g data-mml-node="mo"><use data-c="5B" xlink:href="#MJX-TEX-N-5B"></use></g><g data-mml-node="mi" transform="translate(278,0)"><use data-c="1D450" xlink:href="#MJX-TEX-I-1D450"></use></g><g data-mml-node="TeXAtom" data-mjx-texclass="ORD" transform="translate(711,0)"><g data-mml-node="mo"><use data-c="2F" xlink:href="#MJX-TEX-N-2F"></use></g></g><g data-mml-node="mi" transform="translate(1211,0)"><use data-c="1D70F" xlink:href="#MJX-TEX-I-1D70F"></use></g><g data-mml-node="mo" transform="translate(1728,0)"><use data-c="2C" xlink:href="#MJX-TEX-N-2C"></use></g><g data-mml-node="mtext" transform="translate(2172.7,0)"><use data-c="A0" xlink:href="#MJX-TEX-N-A0"></use></g><g data-mml-node="mi" transform="translate(2422.7,0)"><use data-c="2113" xlink:href="#MJX-TEX-I-2113"></use></g><g data-mml-node="mo" transform="translate(2839.7,0)"><use data-c="2C" xlink:href="#MJX-TEX-N-2C"></use></g><g data-mml-node="mtext" transform="translate(3284.3,0)"><use data-c="A0" xlink:href="#MJX-TEX-N-A0"></use></g><g data-mml-node="mi" transform="translate(3534.3,0)"><use data-c="1D70F" xlink:href="#MJX-TEX-I-1D70F"></use></g><g data-mml-node="mo" transform="translate(4051.3,0)"><use data-c="5D" xlink:href="#MJX-TEX-N-5D"></use></g></g></g></svg><mjx-assistive-mml unselectable="on" display="inline"><math xmlns="http://www.w3.org/1998/Math/MathML"><mo stretchy="false">[</mo><mi>c</mi><mrow data-mjx-texclass="ORD"><mo>/</mo></mrow><mi>τ</mi><mo>,</mo><mtext> </mtext><mi>ℓ</mi><mo>,</mo><mtext> </mtext><mi>τ</mi><mo stretchy="false">]</mo></math></mjx-assistive-mml></mjx-container>，得到一个「通道化」
+视图——每个逻辑块内部连续，块之间可以由各级地址译码独立调度：</p>
+<table>
+<thead>
+<tr>
+<th>层级</th>
+<th>资源</th>
+<th>每拍每个通道搬</th>
+<th>索引</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>片外</td>
+<td>DRAM 通道（控制器）</td>
+<td>1 个 burst = <mjx-container class="MathJax" jax="SVG" style="position: relative;"><svg style="vertical-align: -0.357ex;" xmlns="http://www.w3.org/2000/svg" width="3.398ex" height="1.902ex" role="img" focusable="false" viewBox="0 -683 1501.7 840.8" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true"><g stroke="currentColor" fill="currentColor" stroke-width="0" transform="scale(1,-1)"><g data-mml-node="math"><g data-mml-node="msub"><g data-mml-node="mi"><use data-c="1D435" xlink:href="#MJX-TEX-I-1D435"></use></g><g data-mml-node="TeXAtom" transform="translate(792,-150) scale(0.707)" data-mjx-texclass="ORD"><g data-mml-node="mi"><use data-c="1D461" xlink:href="#MJX-TEX-I-1D461"></use></g><g data-mml-node="mi" transform="translate(361,0)"><use data-c="1D465" xlink:href="#MJX-TEX-I-1D465"></use></g></g></g></g></g></svg><mjx-assistive-mml unselectable="on" display="inline"><math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>B</mi><mrow data-mjx-texclass="ORD"><mi>t</mi><mi>x</mi></mrow></msub></math></mjx-assistive-mml></mjx-container></td>
+<td><mjx-container class="MathJax" jax="SVG" style="position: relative;"><svg style="vertical-align: -0.566ex;" xmlns="http://www.w3.org/2000/svg" width="23.734ex" height="2.262ex" role="img" focusable="false" viewBox="0 -750 10490.6 1000" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true"><g stroke="currentColor" fill="currentColor" stroke-width="0" transform="scale(1,-1)"><g data-mml-node="math"><g data-mml-node="TeXAtom" data-mjx-texclass="ORD"><g data-mml-node="mi"><use data-c="63" xlink:href="#MJX-TEX-N-63"></use><use data-c="68" xlink:href="#MJX-TEX-N-68" transform="translate(444,0)"></use></g></g><g data-mml-node="mo" transform="translate(1000,0)"><use data-c="28" xlink:href="#MJX-TEX-N-28"></use></g><g data-mml-node="mi" transform="translate(1389,0)"><use data-c="1D44E" xlink:href="#MJX-TEX-I-1D44E"></use></g><g data-mml-node="mo" transform="translate(1918,0)"><use data-c="29" xlink:href="#MJX-TEX-N-29"></use></g><g data-mml-node="mo" transform="translate(2584.8,0)"><use data-c="3D" xlink:href="#MJX-TEX-N-3D"></use></g><g data-mml-node="mo" transform="translate(3640.6,0)"><use data-c="230A" xlink:href="#MJX-TEX-N-230A"></use></g><g data-mml-node="mi" transform="translate(4084.6,0)"><use data-c="1D44E" xlink:href="#MJX-TEX-I-1D44E"></use></g><g data-mml-node="TeXAtom" data-mjx-texclass="ORD" transform="translate(4613.6,0)"><g data-mml-node="mo"><use data-c="2F" xlink:href="#MJX-TEX-N-2F"></use></g></g><g data-mml-node="mi" transform="translate(5113.6,0)"><use data-c="1D43E" xlink:href="#MJX-TEX-I-1D43E"></use></g><g data-mml-node="mo" transform="translate(6002.6,0)"><use data-c="230B" xlink:href="#MJX-TEX-N-230B"></use></g><g data-mml-node="mo" transform="translate(6724.3,0)"><use data-c="6D" xlink:href="#MJX-TEX-N-6D"></use><use data-c="6F" xlink:href="#MJX-TEX-N-6F" transform="translate(833,0)"></use><use data-c="64" xlink:href="#MJX-TEX-N-64" transform="translate(1333,0)"></use></g><g data-mml-node="msub" transform="translate(8891.1,0)"><g data-mml-node="mi"><use data-c="1D441" xlink:href="#MJX-TEX-I-1D441"></use></g><g data-mml-node="TeXAtom" transform="translate(836,-150) scale(0.707)" data-mjx-texclass="ORD"><g data-mml-node="mi"><use data-c="1D450" xlink:href="#MJX-TEX-I-1D450"></use></g><g data-mml-node="mi" transform="translate(433,0)"><use data-c="210E" xlink:href="#MJX-TEX-I-210E"></use></g></g></g></g></g></svg><mjx-assistive-mml unselectable="on" display="inline"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow data-mjx-texclass="ORD"><mi data-mjx-auto-op="false">ch</mi></mrow><mo stretchy="false">(</mo><mi>a</mi><mo stretchy="false">)</mo><mo>=</mo><mo fence="false" stretchy="false">⌊</mo><mi>a</mi><mrow data-mjx-texclass="ORD"><mo>/</mo></mrow><mi>K</mi><mo fence="false" stretchy="false">⌋</mo><mo lspace="thickmathspace" rspace="thickmathspace">mod</mo><msub><mi>N</mi><mrow data-mjx-texclass="ORD"><mi>c</mi><mi>h</mi></mrow></msub></math></mjx-assistive-mml></mjx-container></td>
+</tr>
+<tr>
+<td>片上</td>
+<td>SRAM 逻辑通道（bank）</td>
+<td>1 个 bank 字 = <mjx-container class="MathJax" jax="SVG" style="position: relative;"><svg style="vertical-align: -0.357ex;" xmlns="http://www.w3.org/2000/svg" width="3.01ex" height="1.902ex" role="img" focusable="false" viewBox="0 -683 1330.3 840.8" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true"><g stroke="currentColor" fill="currentColor" stroke-width="0" transform="scale(1,-1)"><g data-mml-node="math"><g data-mml-node="msub"><g data-mml-node="mi"><use data-c="1D44A" xlink:href="#MJX-TEX-I-1D44A"></use></g><g data-mml-node="mi" transform="translate(977,-150) scale(0.707)"><use data-c="1D44F" xlink:href="#MJX-TEX-I-1D44F"></use></g></g></g></g></svg><mjx-assistive-mml unselectable="on" display="inline"><math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>W</mi><mi>b</mi></msub></math></mjx-assistive-mml></mjx-container></td>
+<td><mjx-container class="MathJax" jax="SVG" style="position: relative;"><svg style="vertical-align: -0.566ex;" xmlns="http://www.w3.org/2000/svg" width="26.384ex" height="2.262ex" role="img" focusable="false" viewBox="0 -750 11661.8 1000" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true"><g stroke="currentColor" fill="currentColor" stroke-width="0" transform="scale(1,-1)"><g data-mml-node="math"><g data-mml-node="TeXAtom" data-mjx-texclass="ORD"><g data-mml-node="mi"><use data-c="62" xlink:href="#MJX-TEX-N-62"></use><use data-c="61" xlink:href="#MJX-TEX-N-61" transform="translate(556,0)"></use><use data-c="6E" xlink:href="#MJX-TEX-N-6E" transform="translate(1056,0)"></use><use data-c="6B" xlink:href="#MJX-TEX-N-6B" transform="translate(1612,0)"></use></g></g><g data-mml-node="mo" transform="translate(2140,0)"><use data-c="28" xlink:href="#MJX-TEX-N-28"></use></g><g data-mml-node="mi" transform="translate(2529,0)"><use data-c="1D44E" xlink:href="#MJX-TEX-I-1D44E"></use></g><g data-mml-node="mo" transform="translate(3058,0)"><use data-c="29" xlink:href="#MJX-TEX-N-29"></use></g><g data-mml-node="mo" transform="translate(3724.8,0)"><use data-c="3D" xlink:href="#MJX-TEX-N-3D"></use></g><g data-mml-node="mo" transform="translate(4780.6,0)"><use data-c="230A" xlink:href="#MJX-TEX-N-230A"></use></g><g data-mml-node="mi" transform="translate(5224.6,0)"><use data-c="1D44E" xlink:href="#MJX-TEX-I-1D44E"></use></g><g data-mml-node="TeXAtom" data-mjx-texclass="ORD" transform="translate(5753.6,0)"><g data-mml-node="mo"><use data-c="2F" xlink:href="#MJX-TEX-N-2F"></use></g></g><g data-mml-node="msub" transform="translate(6253.6,0)"><g data-mml-node="mi"><use data-c="1D44A" xlink:href="#MJX-TEX-I-1D44A"></use></g><g data-mml-node="mi" transform="translate(977,-150) scale(0.707)"><use data-c="1D44F" xlink:href="#MJX-TEX-I-1D44F"></use></g></g><g data-mml-node="mo" transform="translate(7583.9,0)"><use data-c="230B" xlink:href="#MJX-TEX-N-230B"></use></g><g data-mml-node="mo" transform="translate(8305.7,0)"><use data-c="6D" xlink:href="#MJX-TEX-N-6D"></use><use data-c="6F" xlink:href="#MJX-TEX-N-6F" transform="translate(833,0)"></use><use data-c="64" xlink:href="#MJX-TEX-N-64" transform="translate(1333,0)"></use></g><g data-mml-node="msub" transform="translate(10472.5,0)"><g data-mml-node="mi"><use data-c="1D441" xlink:href="#MJX-TEX-I-1D441"></use></g><g data-mml-node="mi" transform="translate(836,-150) scale(0.707)"><use data-c="1D44F" xlink:href="#MJX-TEX-I-1D44F"></use></g></g></g></g></svg><mjx-assistive-mml unselectable="on" display="inline"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow data-mjx-texclass="ORD"><mi data-mjx-auto-op="false">bank</mi></mrow><mo stretchy="false">(</mo><mi>a</mi><mo stretchy="false">)</mo><mo>=</mo><mo fence="false" stretchy="false">⌊</mo><mi>a</mi><mrow data-mjx-texclass="ORD"><mo>/</mo></mrow><msub><mi>W</mi><mi>b</mi></msub><mo fence="false" stretchy="false">⌋</mo><mo lspace="thickmathspace" rspace="thickmathspace">mod</mo><msub><mi>N</mi><mi>b</mi></msub></math></mjx-assistive-mml></mjx-container></td>
+</tr>
+<tr>
+<td>计算</td>
+<td>PE 列组 / 行组</td>
+<td><mjx-container class="MathJax" jax="SVG" style="position: relative;"><svg style="vertical-align: -0.029ex;" xmlns="http://www.w3.org/2000/svg" width="1.17ex" height="1.005ex" role="img" focusable="false" viewBox="0 -431 517 444" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true"><g stroke="currentColor" fill="currentColor" stroke-width="0" transform="scale(1,-1)"><g data-mml-node="math"><g data-mml-node="mi"><use data-c="1D70F" xlink:href="#MJX-TEX-I-1D70F"></use></g></g></g></svg><mjx-assistive-mml unselectable="on" display="inline"><math xmlns="http://www.w3.org/1998/Math/MathML"><mi>τ</mi></math></mjx-assistive-mml></mjx-container> 个元素</td>
+<td>列组 <mjx-container class="MathJax" jax="SVG" style="position: relative;"><svg style="vertical-align: -0.566ex;" xmlns="http://www.w3.org/2000/svg" width="8.053ex" height="2.262ex" role="img" focusable="false" viewBox="0 -750 3559.3 1000" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true"><g stroke="currentColor" fill="currentColor" stroke-width="0" transform="scale(1,-1)"><g data-mml-node="math"><g data-mml-node="mo"><use data-c="230A" xlink:href="#MJX-TEX-N-230A"></use></g><g data-mml-node="mi" transform="translate(444,0)"><use data-c="1D457" xlink:href="#MJX-TEX-I-1D457"></use></g><g data-mml-node="mi" transform="translate(856,0)"><use data-c="1D44F" xlink:href="#MJX-TEX-I-1D44F"></use></g><g data-mml-node="TeXAtom" data-mjx-texclass="ORD" transform="translate(1285,0)"><g data-mml-node="mo"><use data-c="2F" xlink:href="#MJX-TEX-N-2F"></use></g></g><g data-mml-node="msub" transform="translate(1785,0)"><g data-mml-node="mi"><use data-c="1D44A" xlink:href="#MJX-TEX-I-1D44A"></use></g><g data-mml-node="mi" transform="translate(977,-150) scale(0.707)"><use data-c="1D44F" xlink:href="#MJX-TEX-I-1D44F"></use></g></g><g data-mml-node="mo" transform="translate(3115.3,0)"><use data-c="230B" xlink:href="#MJX-TEX-N-230B"></use></g></g></g></svg><mjx-assistive-mml unselectable="on" display="inline"><math xmlns="http://www.w3.org/1998/Math/MathML"><mo fence="false" stretchy="false">⌊</mo><mi>j</mi><mi>b</mi><mrow data-mjx-texclass="ORD"><mo>/</mo></mrow><msub><mi>W</mi><mi>b</mi></msub><mo fence="false" stretchy="false">⌋</mo></math></mjx-assistive-mml></mjx-container>，行组 <mjx-container class="MathJax" jax="SVG" style="position: relative;"><svg style="vertical-align: -0.566ex;" xmlns="http://www.w3.org/2000/svg" width="7.901ex" height="2.262ex" role="img" focusable="false" viewBox="0 -750 3492.3 1000" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true"><g stroke="currentColor" fill="currentColor" stroke-width="0" transform="scale(1,-1)"><g data-mml-node="math"><g data-mml-node="mo"><use data-c="230A" xlink:href="#MJX-TEX-N-230A"></use></g><g data-mml-node="mi" transform="translate(444,0)"><use data-c="1D456" xlink:href="#MJX-TEX-I-1D456"></use></g><g data-mml-node="mi" transform="translate(789,0)"><use data-c="1D44F" xlink:href="#MJX-TEX-I-1D44F"></use></g><g data-mml-node="TeXAtom" data-mjx-texclass="ORD" transform="translate(1218,0)"><g data-mml-node="mo"><use data-c="2F" xlink:href="#MJX-TEX-N-2F"></use></g></g><g data-mml-node="msub" transform="translate(1718,0)"><g data-mml-node="mi"><use data-c="1D44A" xlink:href="#MJX-TEX-I-1D44A"></use></g><g data-mml-node="mi" transform="translate(977,-150) scale(0.707)"><use data-c="1D44F" xlink:href="#MJX-TEX-I-1D44F"></use></g></g><g data-mml-node="mo" transform="translate(3048.3,0)"><use data-c="230B" xlink:href="#MJX-TEX-N-230B"></use></g></g></g></svg><mjx-assistive-mml unselectable="on" display="inline"><math xmlns="http://www.w3.org/1998/Math/MathML"><mo fence="false" stretchy="false">⌊</mo><mi>i</mi><mi>b</mi><mrow data-mjx-texclass="ORD"><mo>/</mo></mrow><msub><mi>W</mi><mi>b</mi></msub><mo fence="false" stretchy="false">⌋</mo></math></mjx-assistive-mml></mjx-container></td>
+</tr>
+</tbody>
+</table>
+<p>这里要满足的是<strong>粒度匹配与带宽匹配</strong>：</p>
+<mjx-container class="MathJax" jax="SVG" display="true" style="position: relative;"><svg style="vertical-align: -0.65ex;" xmlns="http://www.w3.org/2000/svg" width="46.83ex" height="2.347ex" role="img" focusable="false" viewBox="0 -750 20698.7 1037.2" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true"><g stroke="currentColor" fill="currentColor" stroke-width="0" transform="scale(1,-1)"><g data-mml-node="math"><g data-mml-node="mi"><use data-c="1D70F" xlink:href="#MJX-TEX-I-1D70F"></use></g><g data-mml-node="mstyle" transform="translate(517,0)"><g data-mml-node="mspace"></g></g><g data-mml-node="mi" transform="translate(684,0)"><use data-c="1D44F" xlink:href="#MJX-TEX-I-1D44F"></use></g><g data-mml-node="mo" transform="translate(1390.8,0)"><use data-c="3D" xlink:href="#MJX-TEX-N-3D"></use></g><g data-mml-node="msub" transform="translate(2446.6,0)"><g data-mml-node="mi"><use data-c="1D44A" xlink:href="#MJX-TEX-I-1D44A"></use></g><g data-mml-node="mi" transform="translate(977,-150) scale(0.707)"><use data-c="1D44F" xlink:href="#MJX-TEX-I-1D44F"></use></g></g><g data-mml-node="mo" transform="translate(3776.9,0)"><use data-c="2C" xlink:href="#MJX-TEX-N-2C"></use></g><g data-mml-node="mstyle" transform="translate(4054.9,0)"><g data-mml-node="mspace"></g></g><g data-mml-node="msub" transform="translate(6221.6,0)"><g data-mml-node="mi"><use data-c="1D44A" xlink:href="#MJX-TEX-I-1D44A"></use></g><g data-mml-node="mi" transform="translate(977,-150) scale(0.707)"><use data-c="1D44F" xlink:href="#MJX-TEX-I-1D44F"></use></g></g><g data-mml-node="mo" transform="translate(7829.7,0)"><use data-c="2223" xlink:href="#MJX-TEX-N-2223"></use></g><g data-mml-node="msub" transform="translate(8385.5,0)"><g data-mml-node="mi"><use data-c="1D435" xlink:href="#MJX-TEX-I-1D435"></use></g><g data-mml-node="TeXAtom" transform="translate(792,-150) scale(0.707)" data-mjx-texclass="ORD"><g data-mml-node="mi"><use data-c="1D461" xlink:href="#MJX-TEX-I-1D461"></use></g><g data-mml-node="mi" transform="translate(361,0)"><use data-c="1D465" xlink:href="#MJX-TEX-I-1D465"></use></g></g></g><g data-mml-node="mo" transform="translate(9887.2,0)"><use data-c="2C" xlink:href="#MJX-TEX-N-2C"></use></g><g data-mml-node="mstyle" transform="translate(10165.2,0)"><g data-mml-node="mspace"></g></g><g data-mml-node="msub" transform="translate(12331.9,0)"><g data-mml-node="mi"><use data-c="1D441" xlink:href="#MJX-TEX-I-1D441"></use></g><g data-mml-node="TeXAtom" transform="translate(836,-150) scale(0.707)" data-mjx-texclass="ORD"><g data-mml-node="mi"><use data-c="1D450" xlink:href="#MJX-TEX-I-1D450"></use></g><g data-mml-node="mi" transform="translate(433,0)"><use data-c="210E" xlink:href="#MJX-TEX-I-210E"></use></g></g></g><g data-mml-node="msub" transform="translate(13931.3,0)"><g data-mml-node="mi"><use data-c="1D435" xlink:href="#MJX-TEX-I-1D435"></use></g><g data-mml-node="TeXAtom" transform="translate(792,-150) scale(0.707)" data-mjx-texclass="ORD"><g data-mml-node="mi"><use data-c="1D450" xlink:href="#MJX-TEX-I-1D450"></use></g><g data-mml-node="mi" transform="translate(433,0)"><use data-c="210E" xlink:href="#MJX-TEX-I-210E"></use></g></g></g><g data-mml-node="mo" transform="translate(15764.6,0)"><use data-c="2264" xlink:href="#MJX-TEX-N-2264"></use></g><g data-mml-node="msub" transform="translate(16820.4,0)"><g data-mml-node="mi"><use data-c="1D441" xlink:href="#MJX-TEX-I-1D441"></use></g><g data-mml-node="mi" transform="translate(836,-150) scale(0.707)"><use data-c="1D44F" xlink:href="#MJX-TEX-I-1D44F"></use></g></g><g data-mml-node="msub" transform="translate(18009.7,0)"><g data-mml-node="mi"><use data-c="1D44A" xlink:href="#MJX-TEX-I-1D44A"></use></g><g data-mml-node="mi" transform="translate(977,-150) scale(0.707)"><use data-c="1D44F" xlink:href="#MJX-TEX-I-1D44F"></use></g></g><g data-mml-node="msub" transform="translate(19340.1,0)"><g data-mml-node="mi"><use data-c="1D443" xlink:href="#MJX-TEX-I-1D443"></use></g><g data-mml-node="mi" transform="translate(675,-150) scale(0.707)"><use data-c="1D45D" xlink:href="#MJX-TEX-I-1D45D"></use></g></g><g data-mml-node="mo" transform="translate(20420.7,0)"><use data-c="2E" xlink:href="#MJX-TEX-N-2E"></use></g></g></g></svg><mjx-assistive-mml unselectable="on" display="block"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mi>τ</mi><mstyle scriptlevel="0"><mspace width="0.167em"></mspace></mstyle><mi>b</mi><mo>=</mo><msub><mi>W</mi><mi>b</mi></msub><mo>,</mo><mstyle scriptlevel="0"><mspace width="2em"></mspace></mstyle><msub><mi>W</mi><mi>b</mi></msub><mo>∣</mo><msub><mi>B</mi><mrow data-mjx-texclass="ORD"><mi>t</mi><mi>x</mi></mrow></msub><mo>,</mo><mstyle scriptlevel="0"><mspace width="2em"></mspace></mstyle><msub><mi>N</mi><mrow data-mjx-texclass="ORD"><mi>c</mi><mi>h</mi></mrow></msub><msub><mi>B</mi><mrow data-mjx-texclass="ORD"><mi>c</mi><mi>h</mi></mrow></msub><mo>≤</mo><msub><mi>N</mi><mi>b</mi></msub><msub><mi>W</mi><mi>b</mi></msub><msub><mi>P</mi><mi>p</mi></msub><mo>.</mo></math></mjx-assistive-mml></mjx-container>
+<p>前两条让 tile、bank 字和 DRAM 事务按整数块衔接；最后一条保证片上聚合带宽能承接片外供给。
+<mjx-container class="MathJax" jax="SVG" style="position: relative;"><svg style="vertical-align: -0.566ex;" xmlns="http://www.w3.org/2000/svg" width="11.116ex" height="2.262ex" role="img" focusable="false" viewBox="0 -750 4913.4 1000" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true"><g stroke="currentColor" fill="currentColor" stroke-width="0" transform="scale(1,-1)"><g data-mml-node="math"><g data-mml-node="msub"><g data-mml-node="mi"><use data-c="1D462" xlink:href="#MJX-TEX-I-1D462"></use></g><g data-mml-node="TeXAtom" transform="translate(605,-150) scale(0.707)" data-mjx-texclass="ORD"><g data-mml-node="mi"><use data-c="1D450" xlink:href="#MJX-TEX-I-1D450"></use></g><g data-mml-node="mi" transform="translate(433,0)"><use data-c="1D45C" xlink:href="#MJX-TEX-I-1D45C"></use></g><g data-mml-node="mi" transform="translate(918,0)"><use data-c="1D459" xlink:href="#MJX-TEX-I-1D459"></use></g></g></g><g data-mml-node="mo" transform="translate(1792.6,0)"><use data-c="3D" xlink:href="#MJX-TEX-N-3D"></use></g><g data-mml-node="mi" transform="translate(2848.4,0)"><use data-c="1D44A" xlink:href="#MJX-TEX-I-1D44A"></use></g><g data-mml-node="TeXAtom" data-mjx-texclass="ORD" transform="translate(3896.4,0)"><g data-mml-node="mo"><use data-c="2F" xlink:href="#MJX-TEX-N-2F"></use></g></g><g data-mml-node="mi" transform="translate(4396.4,0)"><use data-c="1D70F" xlink:href="#MJX-TEX-I-1D70F"></use></g></g></g></svg><mjx-assistive-mml unselectable="on" display="inline"><math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>u</mi><mrow data-mjx-texclass="ORD"><mi>c</mi><mi>o</mi><mi>l</mi></mrow></msub><mo>=</mo><mi>W</mi><mrow data-mjx-texclass="ORD"><mo>/</mo></mrow><mi>τ</mi></math></mjx-assistive-mml></mjx-container> 与 <mjx-container class="MathJax" jax="SVG" style="position: relative;"><svg style="vertical-align: -0.566ex;" xmlns="http://www.w3.org/2000/svg" width="11.452ex" height="2.262ex" role="img" focusable="false" viewBox="0 -750 5061.7 1000" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true"><g stroke="currentColor" fill="currentColor" stroke-width="0" transform="scale(1,-1)"><g data-mml-node="math"><g data-mml-node="msub"><g data-mml-node="mi"><use data-c="1D462" xlink:href="#MJX-TEX-I-1D462"></use></g><g data-mml-node="TeXAtom" transform="translate(605,-150) scale(0.707)" data-mjx-texclass="ORD"><g data-mml-node="mi"><use data-c="1D45F" xlink:href="#MJX-TEX-I-1D45F"></use></g><g data-mml-node="mi" transform="translate(451,0)"><use data-c="1D45C" xlink:href="#MJX-TEX-I-1D45C"></use></g><g data-mml-node="mi" transform="translate(936,0)"><use data-c="1D464" xlink:href="#MJX-TEX-I-1D464"></use></g></g></g><g data-mml-node="mo" transform="translate(2100.9,0)"><use data-c="3D" xlink:href="#MJX-TEX-N-3D"></use></g><g data-mml-node="mi" transform="translate(3156.7,0)"><use data-c="1D43B" xlink:href="#MJX-TEX-I-1D43B"></use></g><g data-mml-node="TeXAtom" data-mjx-texclass="ORD" transform="translate(4044.7,0)"><g data-mml-node="mo"><use data-c="2F" xlink:href="#MJX-TEX-N-2F"></use></g></g><g data-mml-node="mi" transform="translate(4544.7,0)"><use data-c="1D70F" xlink:href="#MJX-TEX-I-1D70F"></use></g></g></g></svg><mjx-assistive-mml unselectable="on" display="inline"><math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>u</mi><mrow data-mjx-texclass="ORD"><mi>r</mi><mi>o</mi><mi>w</mi></mrow></msub><mo>=</mo><mi>H</mi><mrow data-mjx-texclass="ORD"><mo>/</mo></mrow><mi>τ</mi></math></mjx-assistive-mml></mjx-container> 分别是列组和行组数，它们描述计算需求，<strong>不是对 <mjx-container class="MathJax" jax="SVG" style="position: relative;"><svg style="vertical-align: -0.357ex;" xmlns="http://www.w3.org/2000/svg" width="3.619ex" height="1.902ex" role="img" focusable="false" viewBox="0 -683 1599.5 840.8" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true"><g stroke="currentColor" fill="currentColor" stroke-width="0" transform="scale(1,-1)"><g data-mml-node="math"><g data-mml-node="msub"><g data-mml-node="mi"><use data-c="1D441" xlink:href="#MJX-TEX-I-1D441"></use></g><g data-mml-node="TeXAtom" transform="translate(836,-150) scale(0.707)" data-mjx-texclass="ORD"><g data-mml-node="mi"><use data-c="1D450" xlink:href="#MJX-TEX-I-1D450"></use></g><g data-mml-node="mi" transform="translate(433,0)"><use data-c="210E" xlink:href="#MJX-TEX-I-210E"></use></g></g></g></g></g></svg><mjx-assistive-mml unselectable="on" display="inline"><math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>N</mi><mrow data-mjx-texclass="ORD"><mi>c</mi><mi>h</mi></mrow></msub></math></mjx-assistive-mml></mjx-container>
+或 <mjx-container class="MathJax" jax="SVG" style="position: relative;"><svg style="vertical-align: -0.357ex;" xmlns="http://www.w3.org/2000/svg" width="2.691ex" height="1.902ex" role="img" focusable="false" viewBox="0 -683 1189.3 840.8" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true"><g stroke="currentColor" fill="currentColor" stroke-width="0" transform="scale(1,-1)"><g data-mml-node="math"><g data-mml-node="msub"><g data-mml-node="mi"><use data-c="1D441" xlink:href="#MJX-TEX-I-1D441"></use></g><g data-mml-node="mi" transform="translate(836,-150) scale(0.707)"><use data-c="1D44F" xlink:href="#MJX-TEX-I-1D44F"></use></g></g></g></g></svg><mjx-assistive-mml unselectable="on" display="inline"><math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>N</mi><mi>b</mi></msub></math></mjx-assistive-mml></mjx-container> 的数量等式</strong>。</p>
+<p>32×32 阵列、<mjx-container class="MathJax" jax="SVG" style="position: relative;"><svg style="vertical-align: -0.186ex;" xmlns="http://www.w3.org/2000/svg" width="5.318ex" height="1.692ex" role="img" focusable="false" viewBox="0 -666 2350.6 748" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true"><g stroke="currentColor" fill="currentColor" stroke-width="0" transform="scale(1,-1)"><g data-mml-node="math"><g data-mml-node="mi"><use data-c="1D70F" xlink:href="#MJX-TEX-I-1D70F"></use></g><g data-mml-node="mo" transform="translate(794.8,0)"><use data-c="3D" xlink:href="#MJX-TEX-N-3D"></use></g><g data-mml-node="mn" transform="translate(1850.6,0)"><use data-c="38" xlink:href="#MJX-TEX-N-38"></use></g></g></g></svg><mjx-assistive-mml unselectable="on" display="inline"><math xmlns="http://www.w3.org/1998/Math/MathML"><mi>τ</mi><mo>=</mo><mn>8</mn></math></mjx-assistive-mml></mjx-container>、fp16 时 <mjx-container class="MathJax" jax="SVG" style="position: relative;"><svg style="vertical-align: -0.357ex;" xmlns="http://www.w3.org/2000/svg" width="14.717ex" height="1.889ex" role="img" focusable="false" viewBox="0 -677 6505.1 834.8" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true"><g stroke="currentColor" fill="currentColor" stroke-width="0" transform="scale(1,-1)"><g data-mml-node="math"><g data-mml-node="msub"><g data-mml-node="mi"><use data-c="1D462" xlink:href="#MJX-TEX-I-1D462"></use></g><g data-mml-node="TeXAtom" transform="translate(605,-150) scale(0.707)" data-mjx-texclass="ORD"><g data-mml-node="mi"><use data-c="1D450" xlink:href="#MJX-TEX-I-1D450"></use></g><g data-mml-node="mi" transform="translate(433,0)"><use data-c="1D45C" xlink:href="#MJX-TEX-I-1D45C"></use></g><g data-mml-node="mi" transform="translate(918,0)"><use data-c="1D459" xlink:href="#MJX-TEX-I-1D459"></use></g></g></g><g data-mml-node="mo" transform="translate(1792.6,0)"><use data-c="3D" xlink:href="#MJX-TEX-N-3D"></use></g><g data-mml-node="msub" transform="translate(2848.4,0)"><g data-mml-node="mi"><use data-c="1D462" xlink:href="#MJX-TEX-I-1D462"></use></g><g data-mml-node="TeXAtom" transform="translate(605,-150) scale(0.707)" data-mjx-texclass="ORD"><g data-mml-node="mi"><use data-c="1D45F" xlink:href="#MJX-TEX-I-1D45F"></use></g><g data-mml-node="mi" transform="translate(451,0)"><use data-c="1D45C" xlink:href="#MJX-TEX-I-1D45C"></use></g><g data-mml-node="mi" transform="translate(936,0)"><use data-c="1D464" xlink:href="#MJX-TEX-I-1D464"></use></g></g></g><g data-mml-node="mo" transform="translate(4949.3,0)"><use data-c="3D" xlink:href="#MJX-TEX-N-3D"></use></g><g data-mml-node="mn" transform="translate(6005.1,0)"><use data-c="34" xlink:href="#MJX-TEX-N-34"></use></g></g></g></svg><mjx-assistive-mml unselectable="on" display="inline"><math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>u</mi><mrow data-mjx-texclass="ORD"><mi>c</mi><mi>o</mi><mi>l</mi></mrow></msub><mo>=</mo><msub><mi>u</mi><mrow data-mjx-texclass="ORD"><mi>r</mi><mi>o</mi><mi>w</mi></mrow></msub><mo>=</mo><mn>4</mn></math></mjx-assistive-mml></mjx-container>。一种方便的实现是取
+<mjx-container class="MathJax" jax="SVG" style="position: relative;"><svg style="vertical-align: -0.357ex;" xmlns="http://www.w3.org/2000/svg" width="20.174ex" height="1.902ex" role="img" focusable="false" viewBox="0 -683 8916.9 840.8" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true"><g stroke="currentColor" fill="currentColor" stroke-width="0" transform="scale(1,-1)"><g data-mml-node="math"><g data-mml-node="msub"><g data-mml-node="mi"><use data-c="1D441" xlink:href="#MJX-TEX-I-1D441"></use></g><g data-mml-node="mi" transform="translate(836,-150) scale(0.707)"><use data-c="1D44F" xlink:href="#MJX-TEX-I-1D44F"></use></g></g><g data-mml-node="mo" transform="translate(1467.1,0)"><use data-c="3D" xlink:href="#MJX-TEX-N-3D"></use></g><g data-mml-node="msub" transform="translate(2522.9,0)"><g data-mml-node="mi"><use data-c="1D462" xlink:href="#MJX-TEX-I-1D462"></use></g><g data-mml-node="TeXAtom" transform="translate(605,-150) scale(0.707)" data-mjx-texclass="ORD"><g data-mml-node="mi"><use data-c="1D450" xlink:href="#MJX-TEX-I-1D450"></use></g><g data-mml-node="mi" transform="translate(433,0)"><use data-c="1D45C" xlink:href="#MJX-TEX-I-1D45C"></use></g><g data-mml-node="mi" transform="translate(918,0)"><use data-c="1D459" xlink:href="#MJX-TEX-I-1D459"></use></g></g></g><g data-mml-node="mo" transform="translate(4260,0)"><use data-c="2B" xlink:href="#MJX-TEX-N-2B"></use></g><g data-mml-node="msub" transform="translate(5260.2,0)"><g data-mml-node="mi"><use data-c="1D462" xlink:href="#MJX-TEX-I-1D462"></use></g><g data-mml-node="TeXAtom" transform="translate(605,-150) scale(0.707)" data-mjx-texclass="ORD"><g data-mml-node="mi"><use data-c="1D45F" xlink:href="#MJX-TEX-I-1D45F"></use></g><g data-mml-node="mi" transform="translate(451,0)"><use data-c="1D45C" xlink:href="#MJX-TEX-I-1D45C"></use></g><g data-mml-node="mi" transform="translate(936,0)"><use data-c="1D464" xlink:href="#MJX-TEX-I-1D464"></use></g></g></g><g data-mml-node="mo" transform="translate(7361.1,0)"><use data-c="3D" xlink:href="#MJX-TEX-N-3D"></use></g><g data-mml-node="mn" transform="translate(8416.9,0)"><use data-c="38" xlink:href="#MJX-TEX-N-38"></use></g></g></g></svg><mjx-assistive-mml unselectable="on" display="inline"><math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>N</mi><mi>b</mi></msub><mo>=</mo><msub><mi>u</mi><mrow data-mjx-texclass="ORD"><mi>c</mi><mi>o</mi><mi>l</mi></mrow></msub><mo>+</mo><msub><mi>u</mi><mrow data-mjx-texclass="ORD"><mi>r</mi><mi>o</mi><mi>w</mi></mrow></msub><mo>=</mo><mn>8</mn></math></mjx-assistive-mml></mjx-container> 且 <mjx-container class="MathJax" jax="SVG" style="position: relative;"><svg style="vertical-align: -0.357ex;" xmlns="http://www.w3.org/2000/svg" width="7.767ex" height="1.902ex" role="img" focusable="false" viewBox="0 -683 3433 840.8" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true"><g stroke="currentColor" fill="currentColor" stroke-width="0" transform="scale(1,-1)"><g data-mml-node="math"><g data-mml-node="msub"><g data-mml-node="mi"><use data-c="1D441" xlink:href="#MJX-TEX-I-1D441"></use></g><g data-mml-node="TeXAtom" transform="translate(836,-150) scale(0.707)" data-mjx-texclass="ORD"><g data-mml-node="mi"><use data-c="1D450" xlink:href="#MJX-TEX-I-1D450"></use></g><g data-mml-node="mi" transform="translate(433,0)"><use data-c="210E" xlink:href="#MJX-TEX-I-210E"></use></g></g></g><g data-mml-node="mo" transform="translate(1877.2,0)"><use data-c="3D" xlink:href="#MJX-TEX-N-3D"></use></g><g data-mml-node="mn" transform="translate(2933,0)"><use data-c="38" xlink:href="#MJX-TEX-N-38"></use></g></g></g></svg><mjx-assistive-mml unselectable="on" display="inline"><math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>N</mi><mrow data-mjx-texclass="ORD"><mi>c</mi><mi>h</mi></mrow></msub><mo>=</mo><mn>8</mn></math></mjx-assistive-mml></mjx-container>，把逻辑块 <mjx-container class="MathJax" jax="SVG" style="position: relative;"><svg style="vertical-align: -0.439ex;" xmlns="http://www.w3.org/2000/svg" width="1.138ex" height="1.439ex" role="img" focusable="false" viewBox="0 -442 503 636" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true"><g stroke="currentColor" fill="currentColor" stroke-width="0" transform="scale(1,-1)"><g data-mml-node="math"><g data-mml-node="mi"><use data-c="1D45D" xlink:href="#MJX-TEX-I-1D45D"></use></g></g></g></svg><mjx-assistive-mml unselectable="on" display="inline"><math xmlns="http://www.w3.org/1998/Math/MathML"><mi>p</mi></math></mjx-assistive-mml></mjx-container> 硬连线到对应 bank 和 PE 组；这是一个
+设计点，不是必要条件。更一般地，地址交错允许 DRAM 通道数与 bank 数不同，集群也可以按自己的
+数据流采用另一组分块参数。</p>
+<div class="d2"><div class="d2-light"><svg style="max-width:min(443px, 100%, calc(75vh * 0.4743));" data-d2-version="v0.12.0" preserveAspectRatio="xMidYMid meet" viewBox="0 0 443 934" role="img" aria-label="Diagram"><svg class="d2-89d340f0a6084b8998c8402f9e3a521f d2-svg" width="443" height="934" viewBox="-21 -21 443 934"><rect x="-21" y="-21" width="443" height="934" fill="#FFFFFF" class=" fill-N7" stroke-width="0" /><style>.d2-89d340f0a6084b8998c8402f9e3a521f .text{font-family:d2-89d340f0a6084b8998c8402f9e3a521f-font-regular}@font-face{font-family:d2-89d340f0a6084b8998c8402f9e3a521f-font-regular;src:url(data:font/woff2;base64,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)}.d2-89d340f0a6084b8998c8402f9e3a521f .text-bold{font-family:d2-89d340f0a6084b8998c8402f9e3a521f-font-bold}@font-face{font-family:d2-89d340f0a6084b8998c8402f9e3a521f-font-bold;src:url(data:font/woff2;base64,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)}.shape{shape-rendering:geometricPrecision;stroke-linejoin:round}.connection{stroke-linecap:round;stroke-linejoin:round}.d2-89d340f0a6084b8998c8402f9e3a521f .fill-N1{fill:#0A0F25}.d2-89d340f0a6084b8998c8402f9e3a521f .fill-N7{fill:#FFFFFF}.d2-89d340f0a6084b8998c8402f9e3a521f .fill-B1{fill:#000536}.d2-89d340f0a6084b8998c8402f9e3a521f .fill-B5{fill:#BCDDFB}.d2-89d340f0a6084b8998c8402f9e3a521f .stroke-B1{stroke:#000536}.d2-89d340f0a6084b8998c8402f9e3a521f .stroke-B2{stroke:#0F66B7}.appendix text.text{fill:#0A0F25}</style><g class="b3JpZw=="><g class="shape"><rect x="115" y="0" width="171" height="76" rx="6" stroke="#f472b6" fill="transparent" style="stroke-width:1.5;" /></g><text x="200.5" y="27.5" fill="#0A0F25" class="text-bold fill-N1" style="text-anchor:middle;font-size:16px"><tspan x="200.5" dy="0">连续串行布局</tspan><tspan x="200.5" dy="17.666667">[token, CH] / NCHW</tspan><tspan x="200.5" dy="17.666667">通道维夹在中间</tspan></text></g><g class="Y29udg=="><g class="shape"><rect x="105" y="176" width="191" height="60" rx="6" stroke="#f59e0b" fill="transparent" style="stroke-width:1.5;" /></g><text x="200.5" y="203.5" fill="#0A0F25" class="text-bold fill-N1" style="text-anchor:middle;font-size:16px"><tspan x="200.5" dy="0">一次转换</tspan><tspan x="200.5" dy="18.5">（或纯地址译码）</tspan></text></g><g class="dW5p"><g class="shape"><rect x="41" y="335" width="320" height="196" rx="10" stroke="#0d9488" fill="transparent" style="stroke-width:1;" /></g><text x="201" y="368" fill="#0A0F25" class="text fill-N1" style="text-anchor:middle;font-size:28px">通道化布局 [c/τ, ℓ, τ]</text></g><g class="dGFyZ2V0cw=="><g class="shape"><rect x="0" y="630" width="401" height="262" rx="10" stroke="#94a3b8" fill="transparent" style="stroke-width:1;" /></g><text x="200.5" y="663" fill="#0A0F25" class="text fill-N1" style="text-anchor:middle;font-size:28px">三级映射（数量可不同）</text></g><g class="dW5pLnA="><g class="shape"><rect x="110" y="395" width="183" height="76" rx="6" stroke="#000536" fill="#BCDDFB" class=" stroke-B1 fill-B5" style="stroke-width:1.5;" /></g><text x="201.5" y="422.5" fill="#0A0F25" class="text-bold fill-N1" style="text-anchor:middle;font-size:16px"><tspan x="201.5" dy="0">逻辑块 p</tspan><tspan x="201.5" dy="17.666667">τ 个元素 = τb 字节</tspan><tspan x="201.5" dy="17.666667">块内连续</tspan></text></g><g class="dGFyZ2V0cy5kcmFt"><g class="shape"><rect x="123" y="676" width="155" height="60" rx="6" stroke="#000536" fill="#BCDDFB" class=" stroke-B1 fill-B5" style="stroke-width:1.5;" /></g><text x="200.5" y="703.5" fill="#0A0F25" class="text-bold fill-N1" style="text-anchor:middle;font-size:16px"><tspan x="200.5" dy="0">DRAM 地址交错</tspan><tspan x="200.5" dy="18.5">Nch 个通道</tspan></text></g><g class="dGFyZ2V0cy5iYW5r"><g class="shape"><rect x="123" y="748" width="155" height="60" rx="6" stroke="#000536" fill="#BCDDFB" class=" stroke-B1 fill-B5" style="stroke-width:1.5;" /></g><text x="200.5" y="775.5" fill="#0A0F25" class="text-bold fill-N1" style="text-anchor:middle;font-size:16px"><tspan x="200.5" dy="0">SRAM 地址交错</tspan><tspan x="200.5" dy="18.5">Nb 个 bank</tspan></text></g><g class="dGFyZ2V0cy5wZQ=="><g class="shape"><rect x="123" y="820" width="155" height="60" rx="6" stroke="#000536" fill="#BCDDFB" class=" stroke-B1 fill-B5" style="stroke-width:1.5;" /></g><text x="200.5" y="847.5" fill="#0A0F25" class="text-bold fill-N1" style="text-anchor:middle;font-size:16px"><tspan x="200.5" dy="0">PE 列组 / 行组</tspan><tspan x="200.5" dy="18.5">按数据流消费</tspan></text></g><g class="KG9yaWcgLSZndDsgY29udilbMF0="><marker id="mk-320086739-1bs1sx6_" markerWidth="10" markerHeight="12" refX="7.75" refY="6" viewBox="0 0 10 12" orient="auto" markerUnits="userSpaceOnUse"><polygon points="0,0 10,6 0,12" fill="#000536" class="connection fill-B1" stroke-width="1.5" /></marker><path d="M 200 77.5 L 200 173" stroke="#000536" fill="none" class="connection stroke-B1" style="stroke-width:1.5;" marker-end="url(#mk-320086739-1bs1sx6_)" mask="url(#d2-89d340f0a6084b8998c8402f9e3a521f)" /></g><g class="KGNvbnYgLSZndDsgdW5pKVswXQ=="><path d="M 200 237.5 L 200 332.25" stroke="#000536" fill="none" class="connection stroke-B1" style="stroke-width:1.5;" marker-end="url(#mk-320086739-1bs1sx6_)" mask="url(#d2-89d340f0a6084b8998c8402f9e3a521f)" /></g><g class="KHVuaSAtJmd0OyB0YXJnZXRzKVswXQ=="><path d="M 201 532.25 L 201 627.25" stroke="#000536" fill="none" class="connection stroke-B1" style="stroke-width:1.5;" marker-end="url(#mk-320086739-1bs1sx6_)" mask="url(#d2-89d340f0a6084b8998c8402f9e3a521f)" /></g><mask id="d2-89d340f0a6084b8998c8402f9e3a521f" maskUnits="userSpaceOnUse" x="-21" y="-21" width="443" height="934"><rect x="-21" y="-21" width="443" height="934" fill="white" /></mask></svg></svg></div><div class="d2-dark"><svg style="max-width:min(443px, 100%, calc(75vh * 0.4743));" data-d2-version="v0.12.0" preserveAspectRatio="xMidYMid meet" viewBox="0 0 443 934" role="img" aria-label="Diagram"><svg class="d2-56a11af96c84460989a0fb693d0f26e0 d2-svg" width="443" height="934" viewBox="-21 -21 443 934"><rect x="-21" y="-21" width="443" height="934" fill="#1E1E2E" class=" fill-N7" stroke-width="0" /><style>.d2-56a11af96c84460989a0fb693d0f26e0 .text{font-family:d2-56a11af96c84460989a0fb693d0f26e0-font-regular}@font-face{font-family:d2-56a11af96c84460989a0fb693d0f26e0-font-regular;src:url(data:font/woff2;base64,d09GMgABAAAAAAf8AAoAAAAADEQAAAewAAILhQAAAAAAAAAAAAAAAAAAAAAAAAAABmAAgUwKkViNQAtAAAE2AiQDfAQgBTwHIIOeBACAqqqq6p9VzdwjwtQ9M7IyIjOjsyLcw6MjY8nI8FhzcY/wDI/wiPSMjPDwMN8yzMM9wmPxqIiMjuyIzMhO6Kwq8KjcCjwqO72hIyGzqzIrMyMjK5fq7IbMyALIyujMysyqhIzMysyCgvQlG7oSCrIbOrO6Oquy89DQmdDVYfA8Xuz9/a4pF+O6q4/DcHj4cXhJysPh4fAAw8AxwXROe5wdCmBhS+YOcDSFRKAAaJhuBLDBDiPEjzKSA1Cm4Dieo5TvBP0vAA6ku82W2hbUQCvL9EdZCXAPyQItyNEQKvKETgDQZsgnEHAgAFTgcQ1AEbTgoYIWRdCjGmbUwwob7HDAAy986EYv3sAm/BJbuS+yF8pyPbln1HWwohl2iFALQG0IpyPlx/Iz+Zn8rXxdviZflS/Ln8qX5E/kq/IV+Q/yx/IZ+ZR8Up78yfGtAG28kUyTIm0TgOUAPQRwO/uT1GMirwBAQZ4ys9G1znbyJ553Hpxl2cvP5pVKjhOSs1JSVKqsNFXK/JRi3VIhTZ2ZkZSuTk9VpamXLFqYnMwLGp4p1HyX2u0WnB7m8QiujR53L+f0Opn7QlwnHItu7GA+wS04A+F4nIwlEmw8VlBzNi6Eo1GEYjE2ntCb/xxlCjYeQygquNl4gozFBYEp1FCBQYAaTMGommO8wKkoU7C2I7FMdjSh8TJe4MYSGsG5UZDcwpEYImR1sck4yWCV3MLx2NdDYeOx2AEUgXLsiGlxFGebIPmiD4TjJseVWKj4P95Z5v7ofly5WjVChdCV27muT+4VpR1lftZ2PJbNTiRyvKvYbhekD+NZwuHo6xtd4Rq0PGMXrgrhaH7ZTKJXWlTQCZei7vGvjGQSNO8FwvFCQSsoGJxBoYSiUbfY4MJ3V+PM7QFe2GWoZ+NfLjdfigZEj9ChNFUs5sSVno5K6rFZY6w29hlkiArc2A0hfLeKMgWjzMOcbYLbCcYxF4u6si39KqqOIhRzKVg2kzt5IRw3uOAVfc6f3m4dxwnE42GvkQ4NXWfjpxZnT10MhG8QH081hO65eY6euOgqnvk8ayIshC+TsRk2fh2hqCuJQeAZXIQpBMKUrh1sewceJMjYMOn5wnH3xOm02lMzedxYgjXP/3bUidDXbHxmufl01EvUaJv4ZmLzGmLdWR7kK4OVX/AlPvO2f5m3bR95+x9vP/Xcu//WU9wZyuq+mdW9SDP4kv9OM/iXk4/2+x/tb6u+9dx0C61MDNkbD24a2HBwZ6ujylvy2c0PzNmFpvaaslFRLN0umU369XmPHwwGSiFFpg4dOX34yOFzB5x1G7aMhN98c2TXlg2QIr9uyLv/at2rH0vXQYo4FpYudEaclaWVkCI9b/nOL7Kc58+nWc7v8PVGbP1FSQOFfPnEDseqHY7yCb5QOVDUDynifvZBw14+WzlQ4WiJuH843LCHL1H2VXggRWYaf5FT7bT27e4eHOStXW6xpmGde6XbDylyr65PZ7Bbmlra61I/yvQfSftVettQc6upxtxa3jyE+ax+tOLjjJ/7i8rN6wwlulvsB1/+s9v55pKyCpuvyGjsLsq5+Y1VW7yqtrxIk5zxfntex92cmtKKSmd3KSbD+92Wnl0L+3fxU4sHTkg9TVLP9OKBi/yuBQO/s/TY9+7v6Qrvnmcd5XsXWEc7w7jOqu1Ws/03zvdTNUmT+YXrNZ+/TO/KN7S1DHoLLf3cUntBujnn6+K92+d1GvUFachnOqv2Jy5QOyveIB6VbVl+R2D3sMMw6q+ut1TZgpLd0FWveaGX//cEC1hNn9E4bBdrhgeMphJL9p4DtU8ziyzFy5yrHWKwTnfYsVLVosUiZu6vqh5usZuGu6tX+Xp2vKFOXmLlm9zehpypYzf/bsu8k8s3mprWlNttEGfFG7Rb21Rc1tzQ6asQCyxXSnJPWjohzrb+jbsveydvXNJJ+/4p9YcgPrEo6zldc3FZc0Onr0IssFwpyT1p6cQ8ZgwaTcN20TQcNBqreo2mYdFuGu41GuvWNgUdzqa+tabmPqejOYjWu9OWPo7Z8pb7A3uGRcOov3q1rjYzgzintimqbEHJbuiq1zxeK7M4vme2qjar2mrawKfsrX93Z93OeStQqH44/f+V30PDVl01Vp4w1fNi3RRpJR82lhSwrReuPngXtWfWTs4lpSrpkqLXl5oytHUrauo74TvYPq0fnRvVI+ugfuvcVv2FdqQcTZ0OVqVOBzGTEjtrfqehLCVjaZ652W/yunjn7G8fckPn1s7f6ugxrVlva+zo+5PXltOwJldzNpXuqc1DdqHpnAl0GbKwCUpk4QCAZOhwjXxFoiAAKNudO/Wlq2N+1X+SOe47AHjoO3YcAB4F9SvnDHN/Td7MzQLgQAEABOAezj0Hkg/NGeYMyZtBAOCHx0LfrqH70IZZgGrBUSMqaB8kOh8SfQ8STUCieyHRlZDoGkh0EQq517CYvEQFLYBIZlFM/o1iqoVInkOkORBpForpcohExBJyFz/DK+iJHn6ih4b4IZAX0JHfI528gA5EBRXegwpBJClmy8bfQtReu4fQ5VOgRCEABzZjFCN3DRlzIIAhbIEdI9iMFRDRiz6MYhABjFQQD0C+jzKbLgAAAAAAwAAAAA==)}.d2-56a11af96c84460989a0fb693d0f26e0 .text-bold{font-family:d2-56a11af96c84460989a0fb693d0f26e0-font-bold}@font-face{font-family:d2-56a11af96c84460989a0fb693d0f26e0-font-bold;src:url(data:font/woff2;base64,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)}.shape{shape-rendering:geometricPrecision;stroke-linejoin:round}.connection{stroke-linecap:round;stroke-linejoin:round}.d2-56a11af96c84460989a0fb693d0f26e0 .fill-N1{fill:#CDD6F4}.d2-56a11af96c84460989a0fb693d0f26e0 .fill-N7{fill:#1E1E2E}.d2-56a11af96c84460989a0fb693d0f26e0 .fill-B1{fill:#CBA6f7}.d2-56a11af96c84460989a0fb693d0f26e0 .fill-B5{fill:#45475A}.d2-56a11af96c84460989a0fb693d0f26e0 .stroke-B1{stroke:#CBA6f7}.d2-56a11af96c84460989a0fb693d0f26e0 .stroke-B2{stroke:#CBA6f7}.appendix text.text{fill:#CDD6F4}</style><g class="b3JpZw=="><g class="shape"><rect x="115" y="0" width="171" height="76" rx="6" stroke="#f472b6" fill="transparent" style="stroke-width:1.5;" /></g><text x="200.5" y="27.5" fill="#CDD6F4" class="text-bold fill-N1" style="text-anchor:middle;font-size:16px"><tspan x="200.5" dy="0">连续串行布局</tspan><tspan x="200.5" dy="17.666667">[token, CH] / NCHW</tspan><tspan x="200.5" dy="17.666667">通道维夹在中间</tspan></text></g><g class="Y29udg=="><g class="shape"><rect x="105" y="176" width="191" height="60" rx="6" stroke="#f59e0b" fill="transparent" style="stroke-width:1.5;" /></g><text x="200.5" y="203.5" fill="#CDD6F4" class="text-bold fill-N1" style="text-anchor:middle;font-size:16px"><tspan x="200.5" dy="0">一次转换</tspan><tspan x="200.5" dy="18.5">（或纯地址译码）</tspan></text></g><g class="dW5p"><g class="shape"><rect x="41" y="335" width="320" height="196" rx="10" stroke="#0d9488" fill="transparent" style="stroke-width:1;" /></g><text x="201" y="368" fill="#CDD6F4" class="text fill-N1" style="text-anchor:middle;font-size:28px">通道化布局 [c/τ, ℓ, τ]</text></g><g class="dGFyZ2V0cw=="><g class="shape"><rect x="0" y="630" width="401" height="262" rx="10" stroke="#94a3b8" fill="transparent" style="stroke-width:1;" /></g><text x="200.5" y="663" fill="#CDD6F4" class="text fill-N1" style="text-anchor:middle;font-size:28px">三级映射（数量可不同）</text></g><g class="dW5pLnA="><g class="shape"><rect x="110" y="395" width="183" height="76" rx="6" stroke="#CBA6f7" fill="#45475A" class=" stroke-B1 fill-B5" style="stroke-width:1.5;" /></g><text x="201.5" y="422.5" fill="#CDD6F4" class="text-bold fill-N1" style="text-anchor:middle;font-size:16px"><tspan x="201.5" dy="0">逻辑块 p</tspan><tspan x="201.5" dy="17.666667">τ 个元素 = τb 字节</tspan><tspan x="201.5" dy="17.666667">块内连续</tspan></text></g><g class="dGFyZ2V0cy5kcmFt"><g class="shape"><rect x="123" y="676" width="155" height="60" rx="6" stroke="#CBA6f7" fill="#45475A" class=" stroke-B1 fill-B5" style="stroke-width:1.5;" /></g><text x="200.5" y="703.5" fill="#CDD6F4" class="text-bold fill-N1" style="text-anchor:middle;font-size:16px"><tspan x="200.5" dy="0">DRAM 地址交错</tspan><tspan x="200.5" dy="18.5">Nch 个通道</tspan></text></g><g class="dGFyZ2V0cy5iYW5r"><g class="shape"><rect x="123" y="748" width="155" height="60" rx="6" stroke="#CBA6f7" fill="#45475A" class=" stroke-B1 fill-B5" style="stroke-width:1.5;" /></g><text x="200.5" y="775.5" fill="#CDD6F4" class="text-bold fill-N1" style="text-anchor:middle;font-size:16px"><tspan x="200.5" dy="0">SRAM 地址交错</tspan><tspan x="200.5" dy="18.5">Nb 个 bank</tspan></text></g><g class="dGFyZ2V0cy5wZQ=="><g class="shape"><rect x="123" y="820" width="155" height="60" rx="6" stroke="#CBA6f7" fill="#45475A" class=" stroke-B1 fill-B5" style="stroke-width:1.5;" /></g><text x="200.5" y="847.5" fill="#CDD6F4" class="text-bold fill-N1" style="text-anchor:middle;font-size:16px"><tspan x="200.5" dy="0">PE 列组 / 行组</tspan><tspan x="200.5" dy="18.5">按数据流消费</tspan></text></g><g class="KG9yaWcgLSZndDsgY29udilbMF0="><marker id="mk-2962724824-1bs1sx6_" markerWidth="10" markerHeight="12" refX="7.75" refY="6" viewBox="0 0 10 12" orient="auto" markerUnits="userSpaceOnUse"><polygon points="0,0 10,6 0,12" fill="#CBA6f7" class="connection fill-B1" stroke-width="1.5" /></marker><path d="M 200 77.5 L 200 173" stroke="#CBA6f7" fill="none" class="connection stroke-B1" style="stroke-width:1.5;" marker-end="url(#mk-2962724824-1bs1sx6_)" mask="url(#d2-56a11af96c84460989a0fb693d0f26e0)" /></g><g class="KGNvbnYgLSZndDsgdW5pKVswXQ=="><path d="M 200 237.5 L 200 332.25" stroke="#CBA6f7" fill="none" class="connection stroke-B1" style="stroke-width:1.5;" marker-end="url(#mk-2962724824-1bs1sx6_)" mask="url(#d2-56a11af96c84460989a0fb693d0f26e0)" /></g><g class="KHVuaSAtJmd0OyB0YXJnZXRzKVswXQ=="><path d="M 201 532.25 L 201 627.25" stroke="#CBA6f7" fill="none" class="connection stroke-B1" style="stroke-width:1.5;" marker-end="url(#mk-2962724824-1bs1sx6_)" mask="url(#d2-56a11af96c84460989a0fb693d0f26e0)" /></g><mask id="d2-56a11af96c84460989a0fb693d0f26e0" maskUnits="userSpaceOnUse" x="-21" y="-21" width="443" height="934"><rect x="-21" y="-21" width="443" height="934" fill="white" /></mask></svg></svg></div></div>
+<p><strong>转换次数由布局兼容性决定</strong>。入口处把连续串行布局重排成通道化布局，<mjx-container class="MathJax" jax="SVG" style="position: relative;"><svg style="vertical-align: -0.439ex;" xmlns="http://www.w3.org/2000/svg" width="10.624ex" height="2.032ex" role="img" focusable="false" viewBox="0 -704 4695.9 898" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true"><g stroke="currentColor" fill="currentColor" stroke-width="0" transform="scale(1,-1)"><g data-mml-node="math"><g data-mml-node="msub"><g data-mml-node="mi"><use data-c="1D444" xlink:href="#MJX-TEX-I-1D444"></use></g><g data-mml-node="TeXAtom" transform="translate(824,-150) scale(0.707)" data-mjx-texclass="ORD"><g data-mml-node="mi"><use data-c="1D450" xlink:href="#MJX-TEX-I-1D450"></use></g><g data-mml-node="mi" transform="translate(433,0)"><use data-c="1D45C" xlink:href="#MJX-TEX-I-1D45C"></use></g><g data-mml-node="mi" transform="translate(918,0)"><use data-c="1D45B" xlink:href="#MJX-TEX-I-1D45B"></use></g><g data-mml-node="mi" transform="translate(1518,0)"><use data-c="1D463" xlink:href="#MJX-TEX-I-1D463"></use></g></g></g><g data-mml-node="mo" transform="translate(2568.1,0)"><use data-c="3D" xlink:href="#MJX-TEX-N-3D"></use></g><g data-mml-node="mn" transform="translate(3623.9,0)"><use data-c="32" xlink:href="#MJX-TEX-N-32"></use></g><g data-mml-node="mi" transform="translate(4123.9,0)"><use data-c="1D465" xlink:href="#MJX-TEX-I-1D465"></use></g></g></g></svg><mjx-assistive-mml unselectable="on" display="inline"><math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>Q</mi><mrow data-mjx-texclass="ORD"><mi>c</mi><mi>o</mi><mi>n</mi><mi>v</mi></mrow></msub><mo>=</mo><mn>2</mn><mi>x</mi></math></mjx-assistive-mml></mjx-container>（<a href="../onchip-epilogue/">算子图与局限</a>）；
+如果后续算子的脉动实现都接受这套布局，中间就无需搬动，否则应在每个不兼容边界显式转换。如果通道
+本来就是按地址译码的，转换还可以退化成地址位拼接，数据一次都不用搬。</p>
+<p>总时间近似由片外传输和集群计算中较慢的一侧决定：</p>
+<mjx-container class="MathJax" jax="SVG" display="true" style="position: relative;"><svg style="vertical-align: -2.148ex;" xmlns="http://www.w3.org/2000/svg" width="46.944ex" height="5.449ex" role="img" focusable="false" viewBox="0 -1459 20749.1 2408.5" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true"><g stroke="currentColor" fill="currentColor" stroke-width="0" transform="scale(1,-1)"><g data-mml-node="math"><g data-mml-node="mi"><use data-c="1D447" xlink:href="#MJX-TEX-I-1D447"></use></g><g data-mml-node="mo" transform="translate(981.8,0)"><use data-c="2248" xlink:href="#MJX-TEX-N-2248"></use></g><g data-mml-node="mo" transform="translate(2037.6,0)"><use data-c="6D" xlink:href="#MJX-TEX-N-6D"></use><use data-c="61" xlink:href="#MJX-TEX-N-61" transform="translate(833,0)"></use><use data-c="78" xlink:href="#MJX-TEX-N-78" transform="translate(1333,0)"></use></g><g data-mml-node="mrow" transform="translate(4065.2,0)"><g data-mml-node="mo" transform="translate(0 -0.5)"><use data-c="28" xlink:href="#MJX-TEX-S3-28"></use></g><g data-mml-node="msub" transform="translate(736,0)"><g data-mml-node="mi"><use data-c="1D447" xlink:href="#MJX-TEX-I-1D447"></use></g><g data-mml-node="TeXAtom" transform="translate(617,-150) scale(0.707)" data-mjx-texclass="ORD"><g data-mml-node="mi"><use data-c="1D45A" xlink:href="#MJX-TEX-I-1D45A"></use></g><g data-mml-node="mi" transform="translate(878,0)"><use data-c="1D452" xlink:href="#MJX-TEX-I-1D452"></use></g><g data-mml-node="mi" transform="translate(1344,0)"><use data-c="1D45A" xlink:href="#MJX-TEX-I-1D45A"></use></g></g></g><g data-mml-node="mo" transform="translate(2974.2,0)"><use data-c="2C" xlink:href="#MJX-TEX-N-2C"></use></g><g data-mml-node="mtext" transform="translate(3418.9,0)"><use data-c="A0" xlink:href="#MJX-TEX-N-A0"></use></g><g data-mml-node="mfrac" transform="translate(3668.9,0)"><g data-mml-node="msub" transform="translate(220,747.2)"><g data-mml-node="mi"><use data-c="1D447" xlink:href="#MJX-TEX-I-1D447"></use></g><g data-mml-node="TeXAtom" transform="translate(617,-150) scale(0.707)" data-mjx-texclass="ORD"><g data-mml-node="mi"><use data-c="1D450" xlink:href="#MJX-TEX-I-1D450"></use></g><g data-mml-node="mi" transform="translate(433,0)"><use data-c="1D45A" xlink:href="#MJX-TEX-I-1D45A"></use></g><g data-mml-node="mi" transform="translate(1311,0)"><use data-c="1D45D" xlink:href="#MJX-TEX-I-1D45D"></use></g></g></g><g data-mml-node="mi" transform="translate(819.3,-686)"><use data-c="1D443" xlink:href="#MJX-TEX-I-1D443"></use></g><rect width="2149.7" height="60" x="120" y="220"></rect></g><g data-mml-node="mo" transform="translate(6058.5,0) translate(0 -0.5)"><use data-c="29" xlink:href="#MJX-TEX-S3-29"></use></g></g><g data-mml-node="mo" transform="translate(10859.8,0)"><use data-c="2C" xlink:href="#MJX-TEX-N-2C"></use></g><g data-mml-node="mstyle" transform="translate(11137.8,0)"><g data-mml-node="mspace"></g></g><g data-mml-node="msub" transform="translate(13304.4,0)"><g data-mml-node="mi"><use data-c="1D447" xlink:href="#MJX-TEX-I-1D447"></use></g><g data-mml-node="TeXAtom" transform="translate(617,-150) scale(0.707)" data-mjx-texclass="ORD"><g data-mml-node="mi"><use data-c="1D45A" xlink:href="#MJX-TEX-I-1D45A"></use></g><g data-mml-node="mi" transform="translate(878,0)"><use data-c="1D452" xlink:href="#MJX-TEX-I-1D452"></use></g><g data-mml-node="mi" transform="translate(1344,0)"><use data-c="1D45A" xlink:href="#MJX-TEX-I-1D45A"></use></g></g></g><g data-mml-node="mo" transform="translate(15820.4,0)"><use data-c="2248" xlink:href="#MJX-TEX-N-2248"></use></g><g data-mml-node="mfrac" transform="translate(16876.2,0)"><g data-mml-node="msub" transform="translate(836.2,755)"><g data-mml-node="mi"><use data-c="1D444" xlink:href="#MJX-TEX-I-1D444"></use></g><g data-mml-node="TeXAtom" transform="translate(824,-150) scale(0.707)" data-mjx-texclass="ORD"><g data-mml-node="mi"><use data-c="1D44E" xlink:href="#MJX-TEX-I-1D44E"></use></g><g data-mml-node="mi" transform="translate(529,0)"><use data-c="1D454" xlink:href="#MJX-TEX-I-1D454"></use></g><g data-mml-node="mi" transform="translate(1006,0)"><use data-c="1D454" xlink:href="#MJX-TEX-I-1D454"></use></g></g></g><g data-mml-node="mrow" transform="translate(220,-686)"><g data-mml-node="msub"><g data-mml-node="mi"><use data-c="1D441" xlink:href="#MJX-TEX-I-1D441"></use></g><g data-mml-node="TeXAtom" transform="translate(836,-150) scale(0.707)" data-mjx-texclass="ORD"><g data-mml-node="mi"><use data-c="1D450" xlink:href="#MJX-TEX-I-1D450"></use></g><g data-mml-node="mi" transform="translate(433,0)"><use data-c="210E" xlink:href="#MJX-TEX-I-210E"></use></g></g></g><g data-mml-node="msub" transform="translate(1599.5,0)"><g data-mml-node="mi"><use data-c="1D435" xlink:href="#MJX-TEX-I-1D435"></use></g><g data-mml-node="TeXAtom" transform="translate(792,-150) scale(0.707)" data-mjx-texclass="ORD"><g data-mml-node="mi"><use data-c="1D450" xlink:href="#MJX-TEX-I-1D450"></use></g><g data-mml-node="mi" transform="translate(433,0)"><use data-c="210E" xlink:href="#MJX-TEX-I-210E"></use></g></g></g></g><rect width="3354.9" height="60" x="120" y="220"></rect></g><g data-mml-node="mo" transform="translate(20471.1,0)"><use data-c="2E" xlink:href="#MJX-TEX-N-2E"></use></g></g></g></svg><mjx-assistive-mml unselectable="on" display="block"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mi>T</mi><mo>≈</mo><mo data-mjx-texclass="OP" movablelimits="true">max</mo><mrow data-mjx-texclass="INNER"><mo data-mjx-texclass="OPEN">(</mo><msub><mi>T</mi><mrow data-mjx-texclass="ORD"><mi>m</mi><mi>e</mi><mi>m</mi></mrow></msub><mo>,</mo><mtext> </mtext><mfrac><msub><mi>T</mi><mrow data-mjx-texclass="ORD"><mi>c</mi><mi>m</mi><mi>p</mi></mrow></msub><mi>P</mi></mfrac><mo data-mjx-texclass="CLOSE">)</mo></mrow><mo>,</mo><mstyle scriptlevel="0"><mspace width="2em"></mspace></mstyle><msub><mi>T</mi><mrow data-mjx-texclass="ORD"><mi>m</mi><mi>e</mi><mi>m</mi></mrow></msub><mo>≈</mo><mfrac><msub><mi>Q</mi><mrow data-mjx-texclass="ORD"><mi>a</mi><mi>g</mi><mi>g</mi></mrow></msub><mrow><msub><mi>N</mi><mrow data-mjx-texclass="ORD"><mi>c</mi><mi>h</mi></mrow></msub><msub><mi>B</mi><mrow data-mjx-texclass="ORD"><mi>c</mi><mi>h</mi></mrow></msub></mrow></mfrac><mo>.</mo></math></mjx-assistive-mml></mjx-container>
+<p>这里 <mjx-container class="MathJax" jax="SVG" style="position: relative;"><svg style="vertical-align: 0;" xmlns="http://www.w3.org/2000/svg" width="1.699ex" height="1.545ex" role="img" focusable="false" viewBox="0 -683 751 683" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true"><g stroke="currentColor" fill="currentColor" stroke-width="0" transform="scale(1,-1)"><g data-mml-node="math"><g data-mml-node="mi"><use data-c="1D443" xlink:href="#MJX-TEX-I-1D443"></use></g></g></g></svg><mjx-assistive-mml unselectable="on" display="inline"><math xmlns="http://www.w3.org/1998/Math/MathML"><mi>P</mi></math></mjx-assistive-mml></mjx-container> 是集群数。只要粒度与带宽匹配，<mjx-container class="MathJax" jax="SVG" style="position: relative;"><svg style="vertical-align: -0.357ex;" xmlns="http://www.w3.org/2000/svg" width="3.619ex" height="1.902ex" role="img" focusable="false" viewBox="0 -683 1599.5 840.8" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true"><g stroke="currentColor" fill="currentColor" stroke-width="0" transform="scale(1,-1)"><g data-mml-node="math"><g data-mml-node="msub"><g data-mml-node="mi"><use data-c="1D441" xlink:href="#MJX-TEX-I-1D441"></use></g><g data-mml-node="TeXAtom" transform="translate(836,-150) scale(0.707)" data-mjx-texclass="ORD"><g data-mml-node="mi"><use data-c="1D450" xlink:href="#MJX-TEX-I-1D450"></use></g><g data-mml-node="mi" transform="translate(433,0)"><use data-c="210E" xlink:href="#MJX-TEX-I-210E"></use></g></g></g></g></g></svg><mjx-assistive-mml unselectable="on" display="inline"><math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>N</mi><mrow data-mjx-texclass="ORD"><mi>c</mi><mi>h</mi></mrow></msub></math></mjx-assistive-mml></mjx-container>、<mjx-container class="MathJax" jax="SVG" style="position: relative;"><svg style="vertical-align: -0.357ex;" xmlns="http://www.w3.org/2000/svg" width="2.691ex" height="1.902ex" role="img" focusable="false" viewBox="0 -683 1189.3 840.8" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true"><g stroke="currentColor" fill="currentColor" stroke-width="0" transform="scale(1,-1)"><g data-mml-node="math"><g data-mml-node="msub"><g data-mml-node="mi"><use data-c="1D441" xlink:href="#MJX-TEX-I-1D441"></use></g><g data-mml-node="mi" transform="translate(836,-150) scale(0.707)"><use data-c="1D44F" xlink:href="#MJX-TEX-I-1D44F"></use></g></g></g></g></svg><mjx-assistive-mml unselectable="on" display="inline"><math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>N</mi><mi>b</mi></msub></math></mjx-assistive-mml></mjx-container>、<mjx-container class="MathJax" jax="SVG" style="position: relative;"><svg style="vertical-align: -0.357ex;" xmlns="http://www.w3.org/2000/svg" width="10.318ex" height="1.676ex" role="img" focusable="false" viewBox="0 -583 4560.4 740.8" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true"><g stroke="currentColor" fill="currentColor" stroke-width="0" transform="scale(1,-1)"><g data-mml-node="math"><g data-mml-node="msub"><g data-mml-node="mi"><use data-c="1D462" xlink:href="#MJX-TEX-I-1D462"></use></g><g data-mml-node="TeXAtom" transform="translate(605,-150) scale(0.707)" data-mjx-texclass="ORD"><g data-mml-node="mi"><use data-c="1D450" xlink:href="#MJX-TEX-I-1D450"></use></g><g data-mml-node="mi" transform="translate(433,0)"><use data-c="1D45C" xlink:href="#MJX-TEX-I-1D45C"></use></g><g data-mml-node="mi" transform="translate(918,0)"><use data-c="1D459" xlink:href="#MJX-TEX-I-1D459"></use></g></g></g><g data-mml-node="mo" transform="translate(1737.1,0)"><use data-c="2B" xlink:href="#MJX-TEX-N-2B"></use></g><g data-mml-node="msub" transform="translate(2737.3,0)"><g data-mml-node="mi"><use data-c="1D462" xlink:href="#MJX-TEX-I-1D462"></use></g><g data-mml-node="TeXAtom" transform="translate(605,-150) scale(0.707)" data-mjx-texclass="ORD"><g data-mml-node="mi"><use data-c="1D45F" xlink:href="#MJX-TEX-I-1D45F"></use></g><g data-mml-node="mi" transform="translate(451,0)"><use data-c="1D45C" xlink:href="#MJX-TEX-I-1D45C"></use></g><g data-mml-node="mi" transform="translate(936,0)"><use data-c="1D464" xlink:href="#MJX-TEX-I-1D464"></use></g></g></g></g></g></svg><mjx-assistive-mml unselectable="on" display="inline"><math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>u</mi><mrow data-mjx-texclass="ORD"><mi>c</mi><mi>o</mi><mi>l</mi></mrow></msub><mo>+</mo><msub><mi>u</mi><mrow data-mjx-texclass="ORD"><mi>r</mi><mi>o</mi><mi>w</mi></mrow></msub></math></mjx-assistive-mml></mjx-container> 和 <mjx-container class="MathJax" jax="SVG" style="position: relative;"><svg style="vertical-align: 0;" xmlns="http://www.w3.org/2000/svg" width="1.699ex" height="1.545ex" role="img" focusable="false" viewBox="0 -683 751 683" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true"><g stroke="currentColor" fill="currentColor" stroke-width="0" transform="scale(1,-1)"><g data-mml-node="math"><g data-mml-node="mi"><use data-c="1D443" xlink:href="#MJX-TEX-I-1D443"></use></g></g></g></svg><mjx-assistive-mml unselectable="on" display="inline"><math xmlns="http://www.w3.org/1998/Math/MathML"><mi>P</mi></math></mjx-assistive-mml></mjx-container> 就不必
+彼此相等；多出的通道提供带宽余量，多出的集群提供算力余量。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  回到页面顶部
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="页脚" >
+        
+          
+          <a href="../onchip-banks-parallel/" class="md-footer__link md-footer__link--prev" aria-label="上一页: 多通道与阵列并行度">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                上一页
+              </span>
+              <div class="md-ellipsis">
+                多通道与阵列并行度
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../onchip-layout-formats/" class="md-footer__link md-footer__link--next" aria-label="下一页: 通道化张量格式">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                下一页
+              </span>
+              <div class="md-ellipsis">
+                通道化张量格式
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "navigation.path", "navigation.footer", "navigation.top", "toc.integrate", "toc.follow", "content.code.copy"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\u5df2\u590d\u5236", "clipboard.copy": "\u590d\u5236", "search.result.more.one": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.more.other": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 # \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.none": "\u6ca1\u6709\u627e\u5230\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.one": "\u627e\u5230 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.other": "# \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.placeholder": "\u952e\u5165\u4ee5\u5f00\u59cb\u641c\u7d22", "search.result.term.missing": "\u7f3a\u5c11", "select.version": "\u9009\u62e9\u5f53\u524d\u7248\u672c"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

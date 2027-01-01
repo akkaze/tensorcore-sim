@@ -1,0 +1,44 @@
+# 内嵌图示源码：api-templates.md
+# 正文里的图由下面的块直接渲染，本文件是同一份源码的导出版本。
+
+# ===== 第 1 张（d2）=====
+
+direction: down
+
+SimConfig: {
+  shape: class
+  +implementation: Implementation
+  +memory: MemoryConfig
+  +double_buffer: bool
+}
+
+Implementation: {
+  shape: class
+  +Systolic(ArrayConfig)
+  +MxCore(MxConfig)
+  +OuterProduct(OuterProductConfig)
+}
+
+Simulator: {
+  shape: class
+  -cfg: SimConfig
+  -policy: Compute
+  -clustering: Clustering
+  -dram: Dram
+  -sram: Sram
+  -layout: TensorLayout
+  +run(gemm): Stats
+  +run_batch(batch): Stats[]
+}
+
+Stats: {
+  shape: class
+  +total_cycles: u64
+  +compute_utilization: f64
+  +bandwidth_utilization: f64
+}
+
+SimConfig.implementation -> Implementation: family / variant
+SimConfig.implementation -> Simulator.cfg: 几何/数据流
+SimConfig.memory -> Simulator.dram: DRAM 配置
+Simulator.run -> Stats: 返回

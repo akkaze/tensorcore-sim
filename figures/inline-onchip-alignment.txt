@@ -1,0 +1,32 @@
+# 内嵌图示源码：onchip-alignment.md
+# 正文里的图由下面的块直接渲染，本文件是同一份源码的导出版本。
+
+# ===== 第 1 张（d2）=====
+
+direction: down
+
+orig: "连续串行布局\n[token, CH] / NCHW\n通道维夹在中间" {
+  style.fill: transparent
+  style.stroke: "#f472b6"
+}
+conv: "一次转换\n（或纯地址译码）" {
+  style.fill: transparent
+  style.stroke: "#f59e0b"
+}
+uni: 通道化布局 [c/τ, ℓ, τ] {
+  style.fill: transparent
+  style.stroke: "#0d9488"
+  p: "逻辑块 p\nτ 个元素 = τb 字节\n块内连续"
+}
+targets: 三级映射（数量可不同） {
+  grid-rows: 3
+  grid-columns: 1
+  grid-gap: 12
+  style.fill: transparent
+  style.stroke: "#94a3b8"
+  dram: "DRAM 地址交错\nNch 个通道"
+  bank: "SRAM 地址交错\nNb 个 bank"
+  pe: "PE 列组 / 行组\n按数据流消费"
+}
+
+orig -> conv -> uni -> targets

@@ -1,0 +1,26 @@
+# 内嵌图示源码：design.md
+# 正文里的图由下面的块直接渲染，本文件是同一份源码的导出版本。
+
+# ===== 第 1 张（d2）=====
+
+direction: down
+
+fold: 单个 fold {
+  style.fill: transparent
+  style.stroke: "#2dd4bf"
+
+  operands: 取 fold 内的算子块
+  pipe: 插入流水填充 / 排空 bubble
+  skew: 按列错开（skew）
+  operands -> pipe -> skew
+}
+
+mem: 内存侧 (每个周期) {
+  style.fill: transparent
+  style.stroke: "#f472b6"
+
+  miss: 行内未命中 → issue
+  tick: tick() 推进 1 周期
+  done: take_completions()
+  miss -> tick -> done
+}

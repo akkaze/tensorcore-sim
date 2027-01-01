@@ -1,0 +1,63 @@
+# 内嵌图示源码：onchip-epilogue.md
+# 正文里的图由下面的块直接渲染，本文件是同一份源码的导出版本。
+
+# ===== 第 1 张（d2）=====
+
+direction: down
+
+raw: 布局不兼容：每个算子边界都要转一遍 {
+  direction: right
+  style.fill: transparent
+  style.stroke: "#f472b6"
+
+  q: "QKV 投影\n[A]→[B]" { width: 132 }
+  s: "Attention\nscore" { width: 132 }
+  p: "PV\n[A]→[B]" { width: 132 }
+  o: "输出投影" { width: 132 }
+
+  q -> s: "转置 2x" {
+    style.stroke: "#f472b6"
+    style.font-color: "#f472b6"
+  }
+  s -> p: "转置 2x" {
+    style.stroke: "#f472b6"
+    style.font-color: "#f472b6"
+  }
+  p -> o: "转置 2x" {
+    style.stroke: "#f472b6"
+    style.font-color: "#f472b6"
+  }
+}
+
+uni: 布局兼容：转换压在图的两端 {
+  direction: right
+  style.fill: transparent
+  style.stroke: "#0d9488"
+
+  enter: "" {
+    shape: circle
+    width: 10
+    height: 10
+    style.fill: "#0d9488"
+    style.stroke: "#0d9488"
+  }
+  q: "QKV 投影" { width: 132 }
+  s: "Attention" { width: 132 }
+  p: "PV" { width: 132 }
+  o: "输出投影" { width: 132 }
+  exit: "" {
+    shape: circle
+    width: 10
+    height: 10
+    style.fill: "#0d9488"
+    style.stroke: "#0d9488"
+  }
+
+  enter -> q: "入口转置 2x"
+  q -> s
+  s -> p
+  p -> o
+  o -> exit: "出口转置 2x"
+}
+
+raw -> uni: "中间三次转置压成两端各一次"

@@ -1,0 +1,39 @@
+# 内嵌图示源码：design-memory.md
+# 正文里的图由下面的块直接渲染，本文件是同一份源码的导出版本。
+
+# ===== 第 1 张（d2）=====
+
+shape: sequence_diagram
+
+engine: 仿真引擎
+array: 脉动阵列
+dram: 内存系统
+
+engine -> dram: issue(miss_lines × line_bytes, tag)
+dram -> dram: send(req) / tick()
+engine -> array: 下一行 demand（1 周期）
+dram -> engine: take_completions()
+engine -> engine: 队列拒绝 → stall_cycles++
+engine -> dram: flush() 等待全部完成
+
+# ===== 第 2 张（d2）=====
+
+direction: down
+
+miss: 行内未命中 {
+  shape: oval
+  style.fill: transparent
+  style.stroke: "#f59e0b"
+}
+split: 按 tx_bytes 拆分
+queue: send() 入队
+full: 队列满?
+tick: tick()
+wait: 等待完成
+stall: stall_cycles++
+
+miss -> split -> queue -> full
+full -> tick: 是
+tick -> queue: 重试
+full -> wait: 否
+wait -> stall: 未完成

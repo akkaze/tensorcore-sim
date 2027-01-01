@@ -1,0 +1,62 @@
+# 内嵌图示源码：index.md
+# 正文里的图由下面的块直接渲染，本文件是同一份源码的导出版本。
+
+# ===== 第 1 张（d2）=====
+
+direction: down
+
+host: 主机 / 框架 {
+  style.fill: transparent
+  style.stroke: "#2dd4bf"
+
+  wl: 工作负载：GEMM / Conv2D → im2col
+}
+
+acc: tensorcore-sim {
+  style.fill: transparent
+  style.stroke: "#fbbf24"
+  direction: right
+
+  tiler: family 调度：切 tile、发 demand
+  array: systolic / MX / outer {
+    shape: hexagon
+    style.fill: transparent
+    style.stroke: "#2dd4bf"
+  }
+  sram: 片上缓冲 (LRU) {
+    shape: cylinder
+    style.fill: transparent
+    style.stroke: "#94a3b8"
+  }
+
+  tiler -> array: 每拍 demand
+  tiler -> sram: 命中 / 缺失
+}
+
+dram: Ramulator 2.1 {
+  style.fill: transparent
+  style.stroke: "#f472b6"
+  direction: right
+
+  fe: External 前端
+  ctrl: GenericDDR 控制器
+  dev: DDR4 / DDR5 / HBM
+  fe -> ctrl -> dev
+}
+
+host.wl -> acc.tiler: 形状参数
+acc.sram -> dram.fe: 未命中请求
+dram.dev -> acc.sram: 完成回填
+acc.array -> host: 统计结果
+
+# ===== 第 2 张（d2）=====
+
+dram: configs/ddr4_2400.yaml {
+  shape: sql_table
+  frontend: string {constraint: External}
+  clock_ratio: int
+  dram: string {constraint: DDR4_8Gb_x8}
+  timing: string {constraint: DDR4_2400R}
+  channels: int
+  tck_ns: float
+}

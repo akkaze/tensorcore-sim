@@ -1,0 +1,33 @@
+# 内嵌图示源码：onchip-layout-formats.md
+# 正文里的图由下面的块直接渲染，本文件是同一份源码的导出版本。
+
+# ===== 第 1 张（d2）=====
+
+direction: down
+
+t: "张量 [c/τ, ℓ, τ]" {
+  grid-rows: 1
+  grid-columns: 4
+  style.fill: transparent
+  style.stroke: "#0d9488"
+  g0: "组 0\nℓ×τ\n连续"
+  g1: "组 1\nℓ×τ\n连续"
+  g2: "组 2\nℓ×τ\n连续"
+  g3: "组 3\nℓ×τ\n连续"
+}
+b: "AXI 突发\nbeat = τ·b\n≤256 beats" {
+  style.fill: transparent
+  style.stroke: "#38bdf8"
+}
+s: "多 bank SRAM\nWb = τ·b\n跨 token 步长=1 bank" {
+  style.fill: transparent
+  style.stroke: "#f472b6"
+}
+a: "阵列\n按 token 流式喂入" {
+  style.fill: transparent
+  style.stroke: "#0d9488"
+}
+
+t.g0 -> b: "整段搬"
+b -> s: "按 bank 落位"
+s -> a: "H 行 + W 列广播"
