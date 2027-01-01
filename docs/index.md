@@ -93,8 +93,9 @@ acc.array -> host: 统计结果
 
 ## 阅读路径
 
+- **使用**：先跑起来——命令与旋钮见[命令行](cli.md)，程序接口见 [Rust API](api.md)。
 - **模型**：三种架构并列介绍——[脉动阵列](systolic.md)、[MX tensor core](mxcore.md)、
-  [广播外积](outer.md)，对比与公共记号见[三种架构总览](implementations.md)与
+  [广播外积](outer.md)，跨族对比与公共记号见[三种架构总览](implementations.md)与
   [横向对比](implementations-cross.md)；脉动的数据流分三页讲：[fold](dataflows.md)、
   [skew](dataflows-skew.md)、[demand](dataflows-demand.md)，位宽与精度契约见
   [数据通路与混合精度](datapath.md)。
@@ -102,7 +103,6 @@ acc.array -> host: 统计结果
   片外通道 / 交错粒度见[元素到通道](memory-parallelism.md)。这一章以
   **脉动阵列为参照实现**——`--dataflow` / `--clusters` / `--split` 只属于它，
   MX 与广播外积的对应关系写在各页页首的「适用范围」里。
-- **使用**：命令与旋钮见[命令行](cli.md)，程序接口见 [Rust API](api.md)。
 - **曲线**：实测性能图见[结果](results.md)，源码结构与周期记账见[设计](design.md)。
 
 ## 关键特性

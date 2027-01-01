@@ -1,8 +1,9 @@
 # 脉动阵列（`systolic`）
 
-> 本页讲 systolic family：算什么、一拍做什么、算多少拍、性能怎么算。
-> 七种数据流（`ws` / `os` / `is` / `ws-os` / `as-os` / `rs` / `ws-is`）的阵列映射见
-> [数据流与架构模板](dataflows.md)，三族对比见[三种架构总览](implementations.md)。
+> 本页讲 systolic family：算什么、一拍做什么、算多少拍、性能怎么算。往下依次是
+> 数据流的阵列映射（[数据流](dataflows.md)）、位宽与格式（[数据通路与混合精度](datapath.md)）、
+> 片上 bank 与集群（[片上并行](onchip-parallelism.md)）、片外通道（[元素到通道](memory-parallelism.md)）；
+> 三族对比见[三种架构总览](implementations.md)。
 
 ## 计算全景
 

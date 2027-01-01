@@ -1,8 +1,9 @@
 # 应用场景与通用约束
 
-> 五个问题落到 preset 上的那张表，以及三族各自剩下的约束。
+> 本页是三种架构这一组的收尾：五个问题落到 preset 上的那张表，以及三族各自剩下的约束。
 > 依据的实测见[横向对比](implementations-cross.md)、[启动代价](implementations-startup.md)、
-> [换形状](implementations-shapes.md)。
+> [换形状](implementations-shapes.md)；三族各自怎么算见[脉动阵列](systolic.md)、
+> [MX tensor core](mxcore.md)、[广播外积](outer.md)。
 
 ## 应用场景：五个问题落到 preset 上
 

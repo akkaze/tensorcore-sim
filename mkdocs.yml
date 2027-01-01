@@ -90,7 +90,6 @@ nav:
           - 横向对比: implementations-cross.md
           - 启动代价: implementations-startup.md
           - 换形状: implementations-shapes.md
-          - 场景与约束: implementations-scenarios.md
       - 脉动阵列:
           - 计算与时间: systolic.md
           - 数据流:
@@ -100,6 +99,8 @@ nav:
               - 基本变体: dataflows-variants.md
               - 混合变体: dataflows-hybrid.md
               - 驻留与访问量: dataflows-reuse.md
+          - 数据通路与混合精度: datapath.md
+          - 位宽与时序: datapath-timing.md
           - 片上并行:
               - 旋钮与数据通路: onchip-parallelism.md
               - 布局与 τ: onchip-layout.md
@@ -116,8 +117,6 @@ nav:
               - 写出重叠: onchip-writeback.md
               - 五条结论: onchip-summary.md
               - 算子图与建模局限: onchip-epilogue.md
-          - 数据通路与混合精度: datapath.md
-          - 位宽与时序: datapath-timing.md
           - 片外并行:
               - 元素到通道: memory-parallelism.md
               - 另一种通道绑定: memory-bind.md
@@ -135,6 +134,7 @@ nav:
           - 访存与缓冲: outer-memory.md
           - bank、layout 与时间: outer-banks.md
           - 实测与判据: outer-results.md
+      - 选型与场景: implementations-scenarios.md
   - 结果与实现:
       - 结果: results.md
       - 设计:
